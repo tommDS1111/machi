@@ -56,7 +56,7 @@
     {
       "city_code": "14130",
       "city_name": "川崎市",
-      "status": "queued",
+      "status": "done",
       "exception_note": "",
       "source_ids": {
         "city": "000040506423",
@@ -67,8 +67,8 @@
         "housing2025": "000040527796",
         "official": "000040528538"
       },
-      "updated_at": "2026-12-19",
-      "retrieved_at": null
+      "updated_at": "2026-12-20",
+      "retrieved_at": "2026-12-19"
     },
     {
       "city_code": "22130",
