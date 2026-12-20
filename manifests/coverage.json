@@ -1,0 +1,336 @@
+{
+  "schema_version": "0.1.0",
+  "pipeline_version": "0.1.0",
+  "cities": [
+    {
+      "city_code": "22100",
+      "city_name": "静岡市",
+      "status": "done",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163410",
+        "age2025": "000040527914",
+        "housing2020": "000032163420",
+        "housing2025": "000040527924",
+        "official": "000040528666"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": "2026-12-19"
+    },
+    {
+      "city_code": "15100",
+      "city_name": "新潟市",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "01100",
+      "city_name": "札幌市",
+      "status": "done",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163095",
+        "age2025": "000040527578",
+        "housing2020": "000032163105",
+        "housing2025": "000040527588",
+        "official": "000040528330"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": "2026-12-19"
+    },
+    {
+      "city_code": "14130",
+      "city_name": "川崎市",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163290",
+        "age2025": "000040527786",
+        "housing2020": "000032163300",
+        "housing2025": "000040527796",
+        "official": "000040528538"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "22130",
+      "city_name": "浜松市",
+      "status": "done",
+      "exception_note": "行政区再編（7区→3区）。全区コード変更のため両年を別行で収録。",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163410",
+        "age2025": "000040527914",
+        "housing2020": "000032163420",
+        "housing2025": "000040527924",
+        "official": "000040528666"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": "2026-12-19",
+      "evidence": [
+        {
+          "label": "浜松市「行政区の再編について」",
+          "url": "https://www.city.hamamatsu.shizuoka.jp/kikaku/kuseido/"
+        },
+        {
+          "label": "旧7区合計と2020年組替人口はともに790,718人",
+          "source": "city"
+        }
+      ]
+    },
+    {
+      "city_code": "14100",
+      "city_name": "横浜市",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163290",
+        "age2025": "000040527786",
+        "housing2020": "000032163300",
+        "housing2025": "000040527796",
+        "official": "000040528538"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "43100",
+      "city_name": "熊本市",
+      "status": "done",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163725",
+        "age2025": "000040528250",
+        "housing2020": "000032163735",
+        "housing2025": "000040528260",
+        "official": "000040529002"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": "2026-12-19"
+    },
+    {
+      "city_code": "34100",
+      "city_name": "広島市",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "12100",
+      "city_name": "千葉市",
+      "status": "done",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163260",
+        "age2025": "000040527754",
+        "housing2020": "000032163270",
+        "housing2025": "000040527764",
+        "official": "000040528506"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": "2026-12-19"
+    },
+    {
+      "city_code": "27140",
+      "city_name": "堺市",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163485",
+        "age2025": "000040527994",
+        "housing2020": "000032163495",
+        "housing2025": "000040528004",
+        "official": "000040528746"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "40100",
+      "city_name": "北九州市",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163680",
+        "age2025": "000040528202",
+        "housing2020": "000032163690",
+        "housing2025": "000040528212",
+        "official": "000040528954"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "14150",
+      "city_name": "相模原市",
+      "status": "done",
+      "exception_note": "中央区は2020年組替人口に4人の差があり両年を別行で収録。",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163290",
+        "age2025": "000040527786",
+        "housing2020": "000032163300",
+        "housing2025": "000040527796",
+        "official": "000040528538"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": "2026-12-19",
+      "evidence": [
+        {
+          "label": "中央区（14152）の2020年原表 273,875人",
+          "source": "age2020"
+        },
+        {
+          "label": "同区の2020年組替人口 273,871人",
+          "source": "city"
+        }
+      ]
+    },
+    {
+      "city_code": "04100",
+      "city_name": "仙台市",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "33100",
+      "city_name": "岡山市",
+      "status": "done",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163575",
+        "age2025": "000040528090",
+        "housing2020": "000032163585",
+        "housing2025": "000040528100",
+        "official": "000040528842"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": "2026-12-19"
+    },
+    {
+      "city_code": "11100",
+      "city_name": "さいたま市",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "40130",
+      "city_name": "福岡市",
+      "status": "done",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163680",
+        "age2025": "000040528202",
+        "housing2020": "000032163690",
+        "housing2025": "000040528212",
+        "official": "000040528954"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": "2026-12-19"
+    },
+    {
+      "city_code": "26100",
+      "city_name": "京都市",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "27100",
+      "city_name": "大阪市",
+      "status": "done",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163485",
+        "age2025": "000040527994",
+        "housing2020": "000032163495",
+        "housing2025": "000040528004",
+        "official": "000040528746"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": "2026-12-19"
+    },
+    {
+      "city_code": "28100",
+      "city_name": "神戸市",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "23100",
+      "city_name": "名古屋市",
+      "status": "done",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423",
+        "selection": "000040506427",
+        "age2020": "000032163425",
+        "age2025": "000040527930",
+        "housing2020": "000032163435",
+        "housing2025": "000040527940",
+        "official": "000040528682"
+      },
+      "updated_at": "2026-12-19",
+      "retrieved_at": "2026-12-19"
+    }
+  ]
+}

@@ -1,0 +1,247 @@
+{
+  "schema_version": "1.0",
+  "dataset": "estat_gis_boundaries_2015_2020",
+  "generated_at": "2026-12-19",
+  "files": {
+    "bnd_2015_01101": {
+      "year": 2015,
+      "city_code": "01101",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212015&code=01101&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2015/A002005212015DDSWC01101.zip",
+      "size_bytes": 210554,
+      "sha256": "516ad47ea5b45f92d58fb02b159bfa2dd45415a19feb71fac1a9321e1e672f36"
+    },
+    "bnd_2015_01102": {
+      "year": 2015,
+      "city_code": "01102",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212015&code=01102&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2015/A002005212015DDSWC01102.zip",
+      "size_bytes": 218045,
+      "sha256": "49aee0d111e28bd19045554b014afbae13b9dcacdce16a7ef58187cdf608b242"
+    },
+    "bnd_2015_01103": {
+      "year": 2015,
+      "city_code": "01103",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212015&code=01103&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2015/A002005212015DDSWC01103.zip",
+      "size_bytes": 208891,
+      "sha256": "53992f8e27f0d64198af617863a8dffb0d1b25862a0c4607e3554e32e5a712c2"
+    },
+    "bnd_2015_01104": {
+      "year": 2015,
+      "city_code": "01104",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212015&code=01104&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2015/A002005212015DDSWC01104.zip",
+      "size_bytes": 111562,
+      "sha256": "452e57fbef1966250b72905c00a5072536cb5b0d11f58f98f692361b310262a3"
+    },
+    "bnd_2015_01105": {
+      "year": 2015,
+      "city_code": "01105",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212015&code=01105&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2015/A002005212015DDSWC01105.zip",
+      "size_bytes": 143801,
+      "sha256": "a552f096f74805fac1ce032112aa1d027c9597ef33d3e4fa122a6dc5a85e38ff"
+    },
+    "bnd_2015_01106": {
+      "year": 2015,
+      "city_code": "01106",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212015&code=01106&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2015/A002005212015DDSWC01106.zip",
+      "size_bytes": 202617,
+      "sha256": "4d3b48f48a2d105de3fdccf8c4996008c3d2788787adc8175c5e76ccfadabe16"
+    },
+    "bnd_2015_01107": {
+      "year": 2015,
+      "city_code": "01107",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212015&code=01107&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2015/A002005212015DDSWC01107.zip",
+      "size_bytes": 160184,
+      "sha256": "462c7ba473ec9842449df1ff1cad1331b8288cc406014b785374e4dc98f9f688"
+    },
+    "bnd_2015_01108": {
+      "year": 2015,
+      "city_code": "01108",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212015&code=01108&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2015/A002005212015DDSWC01108.zip",
+      "size_bytes": 73474,
+      "sha256": "fb4ae816c49373cc9c61e855b07092e775240189bdcf5ac1433465f725b3b641"
+    },
+    "bnd_2015_01109": {
+      "year": 2015,
+      "city_code": "01109",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212015&code=01109&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2015/A002005212015DDSWC01109.zip",
+      "size_bytes": 116097,
+      "sha256": "8baecea349bf8ffa0ad1a96074aac11c2814fad8dcc521b564b7c6e4ff290f60"
+    },
+    "bnd_2015_01110": {
+      "year": 2015,
+      "city_code": "01110",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212015&code=01110&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2015/A002005212015DDSWC01110.zip",
+      "size_bytes": 90605,
+      "sha256": "47bbe54dd13eddd72d9f01ff0b4fa9dcfd91e836d23805a4a0363c1646ca6261"
+    },
+    "bnd_2015_13224": {
+      "year": 2015,
+      "city_code": "13224",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212015&code=13224&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2015/A002005212015DDSWC13224.zip",
+      "size_bytes": 81025,
+      "sha256": "c08f31320937d4dffa977db12a2ef5deead91cad359f848bbea7eb33f22b5bc2"
+    },
+    "bnd_2015_27210": {
+      "year": 2015,
+      "city_code": "27210",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212015&code=27210&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2015/A002005212015DDSWC27210.zip",
+      "size_bytes": 357462,
+      "sha256": "f6dee08ae2bc44f0c1792304d079e0cbb6c3b3cf610e358e50fc135fdec820af"
+    },
+    "bnd_2020_01101": {
+      "year": 2020,
+      "city_code": "01101",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=01101&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2020/A002005212020DDSWC01101.zip",
+      "size_bytes": 214053,
+      "sha256": "8bbd39539e9b65463dbc6953646901a67220b36de3c9b7feb825f4405ca9e449"
+    },
+    "bnd_2020_01102": {
+      "year": 2020,
+      "city_code": "01102",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=01102&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2020/A002005212020DDSWC01102.zip",
+      "size_bytes": 214956,
+      "sha256": "25cf7f5e526846321d88e58c1c948a5493c21cf098fb32beb77456511e525192"
+    },
+    "bnd_2020_01103": {
+      "year": 2020,
+      "city_code": "01103",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=01103&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2020/A002005212020DDSWC01103.zip",
+      "size_bytes": 204524,
+      "sha256": "67e4802991ed4ad5df17b415a84c1db15922ecb87c087c98941558a9902161b6"
+    },
+    "bnd_2020_01104": {
+      "year": 2020,
+      "city_code": "01104",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=01104&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2020/A002005212020DDSWC01104.zip",
+      "size_bytes": 109289,
+      "sha256": "505331270a44635e2bbc2c1a18019d424e7ebb686db1dd50771be51b5f8f1d1a"
+    },
+    "bnd_2020_01105": {
+      "year": 2020,
+      "city_code": "01105",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=01105&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2020/A002005212020DDSWC01105.zip",
+      "size_bytes": 145138,
+      "sha256": "45707c0653b8714b1ec466b1e103c82546c8ad2bd7cc9535b492dbdddfd4f020"
+    },
+    "bnd_2020_01106": {
+      "year": 2020,
+      "city_code": "01106",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=01106&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2020/A002005212020DDSWC01106.zip",
+      "size_bytes": 201022,
+      "sha256": "aae1a49eb96e0feb0b8ce8901a6b62a5f6872c633b6fe077d859f1a14365c6f5"
+    },
+    "bnd_2020_01107": {
+      "year": 2020,
+      "city_code": "01107",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=01107&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2020/A002005212020DDSWC01107.zip",
+      "size_bytes": 158094,
+      "sha256": "99049342383e5e92e0c1841413397a01c4c6108bc4add63e6a26a68f3429f8a8"
+    },
+    "bnd_2020_01108": {
+      "year": 2020,
+      "city_code": "01108",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=01108&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2020/A002005212020DDSWC01108.zip",
+      "size_bytes": 72898,
+      "sha256": "ab1e4e15d50959d1a6efcf07d75a70cc845a6e911213f78e19d5125da8112cbe"
+    },
+    "bnd_2020_01109": {
+      "year": 2020,
+      "city_code": "01109",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=01109&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2020/A002005212020DDSWC01109.zip",
+      "size_bytes": 117246,
+      "sha256": "edafa5cce12b19202746c5c19e1c085762e28c81fe3891d1652059eb0f160a72"
+    },
+    "bnd_2020_01110": {
+      "year": 2020,
+      "city_code": "01110",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=01110&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2020/A002005212020DDSWC01110.zip",
+      "size_bytes": 90231,
+      "sha256": "10b60c516b2667be87ff3cd740f6b0c80c2c00e0dcff901443138057f890a408"
+    },
+    "bnd_2020_13224": {
+      "year": 2020,
+      "city_code": "13224",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=13224&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2020/A002005212020DDSWC13224.zip",
+      "size_bytes": 80984,
+      "sha256": "5294dd9a1c66b3bd374bc94eb2687862922534b87b0963bd93f939d9d817459a"
+    },
+    "bnd_2020_27210": {
+      "year": 2020,
+      "city_code": "27210",
+      "value_type": "boundary_shapefile_zip",
+      "fetched_at": "2026-12-19",
+      "url": "https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212020&code=27210&coordSys=1&format=shape&downloadType=5",
+      "local_path": "data/raw/boundaries/2020/A002005212020DDSWC27210.zip",
+      "size_bytes": 362860,
+      "sha256": "72b5b30363ce7c426772cccdb4feac045da218d36877dcb6bb0b229792e9ddbe"
+    }
+  }
+}

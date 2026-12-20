@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environment
+.venv/
+venv/
+
+# Large / raw / cached data (NEVER commit to Git)
+data/raw/
+data/processed/
+data/cache/
+*.parquet
+*.arrow
+*.ipc
+*.feather
+*.zip
+*.gz
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.csv
+*.xlsx
+*.bin
+
+# Notebooks checkpoints
+.ipynb_checkpoints/
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+*.log
+
+.coverage*
+.hypothesis/
+htmlcov/
+
+# Local release staging, archived reports and original GIS sidecars
+/legacy_demo/
+/data/processed/legacy_demo/
+*.[Cc][Ss][Vv]
+*.[Zz][Ii][Pp]
+*.[Ss][Hh][Pp]
+*.shp.xml
+*.qix
+*.sbn
+*.sbx
+.env
+.env.*

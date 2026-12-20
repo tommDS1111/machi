@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>子ども人口の増減と年齢不詳 | machi</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f8;color:#142d42;font:15px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1000px;margin:auto;padding:32px 20px 145px}
+header{display:flex;align-items:center;gap:16px;color:#49637b}
+strong{font-size:24px;letter-spacing:-1px;color:#00685c}
+h1{font-size:clamp(23px,4vw,34px);line-height:1.35;margin:20px 0 8px}
+h2{font-size:19px;margin:25px 0 8px}
+p{margin:6px 0;color:#476073;font-size:14px}
+button,section,.scroll{background:white;border:1px solid #d5dfe6;border-radius:14px}
+button{cursor:pointer;text-align:left;padding:15px;color:inherit;font:inherit;font-weight:bold}
+button:hover{border-color:#007869}
+button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #007869;background:#ecfaf6;color:#006359}
+button[aria-pressed=true]:after{content:" ✓"}
+section{padding:20px}
+label{display:flex;justify-content:space-between;align-items:center;font-weight:bold}
+output{font-size:26px;color:#00685c}
+input{width:100%;accent-color:#007869;margin:12px 0;cursor:pointer}
+.s0{background:#d9f5ea;color:#005c4a}
+.s1{background:#fff0cd;color:#764600}
+.s2{background:#e2eaff;color:#244792}
+.s3{background:#eef1f4;color:#435565}
+.scroll{overflow:auto;margin:12px 0}
+main{padding-bottom:32px}
+section{margin-top:20px}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid #e2e9ee}
+th{font-size:13px;background:#edf2f6}
+button{padding:5px 10px}
+#summary :is(th,td):nth-child(2),#areas :is(th,td):first-child{text-align:left;position:sticky;left:0;background:white}
+#summary td:nth-child(n+5){font-weight:bold}
+#summary tr:hover{background:#f5fafb}
+footer{background:#142d42;color:white;padding:24px max(5%,calc((100% - 960px)/2));font-size:13px;line-height:1.9}
+a{color:inherit}
+@media(max-width:650px){main{padding:18px 12px}section{padding:12px}td,th{padding:8px 7px;font-size:12px}#areas td:first-child{max-width:125px;white-space:normal}}
+#evidence{margin:16px 0;background:white;border:1px solid #d5dfe6;border-radius:12px;font-size:14px}
+details+details{border-top:1px solid #e2e9ee}
+summary{cursor:pointer;color:#006359;font-weight:bold;padding:11px 16px}
+details p,details ul{margin:0 16px 14px;overflow-wrap:anywhere}
+details ul{list-style:none;padding:0}
+details li{padding:8px 0;border-top:1px solid #edf2f6}
+details small{display:block;color:#476073;margin-top:4px}
+details a{color:#075998;text-underline-offset:3px}
+</style>
+<main>
+<header><strong>machi</strong> 国勢調査　2020 → 2025　/　試験版</header>
+<h1>子ども人口の増減は、どこまで言い切れる？</h1>
+<p>各年の年齢不詳者に占める0〜9歳の割合を、0%から指定した上限まで独立に動かします。どの配分でも増減の方向が変わらない小地域を確認できます。</p>
+<section>
+<label for="cap">不詳配分の上限 <output id="value">5%</output></label>
+<input id="cap" type="range" min="0" max="20" step="0.5" value="5">
+<small>0% 〜 20%　｜　0.5ポイント刻み</small>
+</section>
+<h2>政令指定都市 10市の比較</h2>
+<p>順位と年齢不詳率は2025年の市全体の原数値です。5%超過率は、公式補完で0〜9歳への配分が不詳者の5%を超えた小地域の割合です。不詳者と年齢判明者がいて公表範囲が一致する地域を分母とし、スライダーには連動しません。</p>
+<p>市名を選ぶと、年齢不詳者が多い小地域の内訳が開きます。判定の単位は地域数です。</p>
+<div class="scroll"><table id="summary">
+<thead><tr><th>順位</th><th>都市</th><th>年齢不詳率</th><th>5%超過率</th><th>増加断定</th><th>判断保留</th><th>減少断定</th><th>横ばい</th></tr></thead>
+<tbody></tbody></table></div>
+<p>※ <a target="_blank" rel="noopener noreferrer" href="https://www.city.hamamatsu.shizuoka.jp/kikaku/kuseido/">浜松市の行政区再編</a>（2024年、7区から3区）に伴い、全区のコードが変わりました。旧7区の合計と2025年市域に組み替えた2020年人口はともに790,718人。市全体の統計範囲の整合を確認し、区・小地域の直接比較は対象外としています。</p>
+<p>※ 相模原市は中央区の2020年人口が組替前後で4人異なるため、緑区・南区のみの判定です。5%超過率は両市とも2025年の全区を対象とします。</p>
+<div id="evidence">
+<details>
+<summary>選定根拠</summary>
+<p>20政令市を年齢不詳率の昇順（同率は市コード昇順）に並べ、1・3・5・7・9・12・14・16・18・20位を抽出。</p>
+<p><a href="data/selection_manifest.json">20市の順位・不詳率・選定記録（JSON）</a> ・ <a href="https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040506427&amp;fileKind=0" target="_blank" rel="noopener noreferrer">選定原表 第2-3表（Excel）</a></p>
+</details>
+<details>
+<summary id="source-title">選択中の自治体の出典・根拠</summary>
+<p id="reason">上の表で市名を選ぶと、使用した統計表と比較範囲を表示します。</p>
+<ul id="sources"></ul>
+</details>
+<details>
+<summary>利用規約・データ配布</summary>
+<p><a href="https://www.e-stat.go.jp/terms-of-use" target="_blank" rel="noopener noreferrer">e-Stat 利用規約</a> ・ <a href="https://www.digital.go.jp/resources/open_data/public_data_license_v1.0" target="_blank" rel="noopener noreferrer">公共データ利用規約（第1.0版）</a></p>
+<p id="distribution"><a href="../en/README.md">README（英語）</a> ・ GitHub Releases は公開先の設定後に利用できます。</p>
+</details>
+</div>
+<p id="message" role="status">集計を読み込んでいます…</p>
+<div id="panel" hidden>
+<h2 id="title"></h2><p id="note"></p>
+<div class="scroll"><table id="areas"><thead><tr><th>地域</th><th>0〜9歳増減（人）</th><th>不詳 2020</th><th>不詳 2025</th><th>臨界割合</th><th>判定</th></tr></thead><tbody></tbody></table></div>
+<p>小地域は両年の不詳人数の合計上位12件。臨界割合は原数値の増減がゼロになり得る最小配分率です。— は算出対象外です。判定は表示の丸め前に整数演算で確定しています。</p>
+</div>
+</main>
+<footer>
+全20政令市の年齢不詳率昇順から1・3・5・7・9・12・14・16・18・20位を機械抽出。同率は市コード昇順。<a href="data/selection_manifest.json">全順位・出典</a><br>
+手法の特性を示すための抽出であり、全国の代表標本ではありません。2025年実境界は未取得。境界差の重要度判定に用いる500m²は暫定値です。テスト合格数と統計的妥当性は別です。<br>
+出典　<a target="_blank" rel="noopener noreferrer" href="https://www.e-stat.go.jp/">e-Stat</a> 総務省統計局「国勢調査」人口等基本集計・小地域集計（2020・2025年）を加工。2025年公式補完表との比較であり、真の年齢分布・因果関係を保証しません。
+</footer>
+<script>
+const el=s=>document.querySelector(s), fmt=n=>n.toLocaleString('ja-JP');
+const cap=el('#cap'), message=el('#message'), panel=el('#panel');
+const labels=['増加断定','判断保留','減少断定','横ばい'];
+let cities=[],selected=null,detail=null;
+async function load(key){
+  const res=await fetch('data/'+key+'.json');
+  if(!res.ok) throw Error(res.status);
+  return res.json();
+}
+function add(row,text,css=''){
+  const cell=row.insertCell();
+  cell.textContent=text;
+  cell.className=css;
+  return cell;
+}
+function external(label,url){
+  const link=document.createElement('a');
+  link.href=url;
+  link.textContent=label;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  return link;
+}
+function repositoryLinks(){
+  const host=location.hostname.match(/^([a-z0-9-]+)[.]github[.]io$/i);
+  if(!host)return;
+  const project=new URL('../',location.href).pathname.split('/').filter(Boolean)[0]||location.hostname;
+  const repo='https://github.com/'+host[1]+'/'+project;
+  el('#distribution').replaceChildren(external('README.md',repo+'#readme'),' ・ ',
+    external('GitHub Releases（Parquet / CSV）',repo+'/releases'),
+    ' ・ ',external('収録状況・例外台帳',repo+'/blob/HEAD/manifests/coverage.json'));
+}
+repositoryLinks();
+function showSources(city){
+  const refs=city.references,reason=el('#reason'),list=el('#sources');
+  el('#source-title').textContent=city.name+'の出典・根拠';
+  reason.textContent=refs.exception_note||'区再編・組替人口差による除外区はありません。';
+  for(const e of refs.evidence)reason.append(' ',external(e.label,e.url));
+  list.replaceChildren();
+  for(const t of Object.values(refs.tables)){
+    const row=document.createElement('li'),meta=document.createElement('small');
+    const format=t.url.endsWith('fileKind=0')?'Excel':'CSV';
+    row.append(external(t.year+'年 '+t.series+' '+t.number+'（'+format+'）',t.url));
+    meta.textContent=t.title+' ｜ 統計表ID '+t.statInfId+' ｜ 取得日 '+t.retrieved_at+'（UTC）';
+    row.append(meta);
+    list.append(row);
+  }
+}
+async function choose(city){
+  showSources(city);
+  selected=city;
+  detail=null;
+  panel.hidden=true;
+  message.textContent=city.name+'を読み込んでいます…';
+  render();
+  try{
+    const data=await load(city.code);
+    if(selected!==city)return;
+    detail=data;
+    message.textContent='';
+    panel.hidden=false;
+    render();
+    if(!el('#source-title').parentElement.open)panel.scrollIntoView({block:'nearest'});
+  }catch{
+    if(selected===city)message.textContent='読み込みに失敗しました。市名を選び直してください。';
+  }
+}
+function render(){
+  const step=cap.valueAsNumber*2;
+  el('#value').textContent=cap.value+'%';
+  const body=el('#summary tbody');
+  cities.forEach((c,i)=>{
+    let row=body.rows[i];
+    if(!row){
+      row=body.insertRow();
+      add(row,c.rank);
+      const btn=document.createElement('button');
+      btn.textContent=c.name+(c.reorganized||c.excluded.length?' ※':'');
+      btn.onclick=()=>choose(c);
+      add(row,'').append(btn);
+      add(row,c.rate_pct.toFixed(3)+'%');
+      add(row,c.profile.pct.toFixed(2)+'%');
+      if(c.counts)labels.forEach((_,j)=>add(row,'','s'+j));
+      else add(row,'比較対象外（区再編）').colSpan=4;
+    }
+    row.querySelector('button').setAttribute('aria-pressed',selected===c);
+    if(c.counts)c.counts[step].forEach((n,j)=>row.cells[4+j].textContent=fmt(n));
+  });
+  if(!detail)return;
+  const c=selected,p=c.profile;
+  el('#title').textContent=c.name+'　'+(c.reorganized?'市全体のみ':'小地域の内訳');
+  el('#note').textContent='公式補完5%超過 '+fmt(p.count)+' / '+fmt(p.total)+' 地域。'+
+    (c.reorganized?'区再編で全区のコードが変更されたため小地域は比較対象外。':
+    c.excluded.length?c.excluded.join('、')+'は組替人口差により比較対象外。':'');
+  const areas=el('#areas tbody');
+  areas.replaceChildren();
+  for(const a of [c.whole,...detail.areas.slice(0,12)].filter(Boolean)){
+    const row=areas.insertRow(),state=a.states[step];
+    add(row,a.name);add(row,(a.raw_delta>0?'+':'')+fmt(a.raw_delta));
+    add(row,fmt(a.unknown_2020));add(row,fmt(a.unknown_2025));
+    add(row,a.tipping_share===null?'—':(a.tipping_share*100).toFixed(2)+'%');
+    add(row,labels[state],'s'+state);
+  }
+}
+cap.oninput=render;
+load('index').then(d=>{cities=d.cities;message.textContent='';render()})
+.catch(()=>message.textContent='集計を読み込めません。GitHub Pages またはローカルHTTPサーバーから開いてください。');
+</script>
+</html>

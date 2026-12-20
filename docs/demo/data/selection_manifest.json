@@ -1,0 +1,208 @@
+{
+  "source": "総務省統計局 令和7年国勢調査 人口等基本集計 原数値 第2-3表",
+  "statInfId": "000040506427",
+  "year": 2025,
+  "series": "人口等基本集計・原数値",
+  "number": "第2-3表",
+  "title": "男女、年齢（5歳階級及び3区分）、国籍総数か日本人別人口、平均年齢、年齢中位数及び人口構成比［年齢別］－全国、都道府県、21大都市、特別区、人口50万以上の市",
+  "retrieved_at": "2026-12-19",
+  "url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040506427&fileKind=0",
+  "sha256": "d0d25e19f05c37d690eee0ea93b426605e934f92ea37fd171a56a6f52d826e0c",
+  "as_of": "2025-10-01",
+  "conditions": "国籍総数・男女総数、地域識別コード1から特別区部13100を除く。年齢不詳人口÷総人口の有理数昇順、同率時は市コード昇順。表示は百分率小数6桁。",
+  "command": "python scripts/select_demo_cities.py",
+  "ranks": [
+    1,
+    3,
+    5,
+    7,
+    9,
+    12,
+    14,
+    16,
+    18,
+    20
+  ],
+  "cities": [
+    {
+      "rank": 1,
+      "code": "22100",
+      "name": "静岡市",
+      "population": 658781,
+      "unknown": 5343,
+      "rate_pct": 0.811043,
+      "selected": true
+    },
+    {
+      "rank": 2,
+      "code": "15100",
+      "name": "新潟市",
+      "population": 759139,
+      "unknown": 12355,
+      "rate_pct": 1.627502,
+      "selected": false
+    },
+    {
+      "rank": 3,
+      "code": "01100",
+      "name": "札幌市",
+      "population": 1961996,
+      "unknown": 35198,
+      "rate_pct": 1.793989,
+      "selected": true
+    },
+    {
+      "rank": 4,
+      "code": "14130",
+      "name": "川崎市",
+      "population": 1559571,
+      "unknown": 31201,
+      "rate_pct": 2.000614,
+      "selected": false
+    },
+    {
+      "rank": 5,
+      "code": "22130",
+      "name": "浜松市",
+      "population": 765254,
+      "unknown": 16086,
+      "rate_pct": 2.102047,
+      "selected": true
+    },
+    {
+      "rank": 6,
+      "code": "14100",
+      "name": "横浜市",
+      "population": 3750952,
+      "unknown": 84966,
+      "rate_pct": 2.265185,
+      "selected": false
+    },
+    {
+      "rank": 7,
+      "code": "43100",
+      "name": "熊本市",
+      "population": 730882,
+      "unknown": 16931,
+      "rate_pct": 2.316516,
+      "selected": true
+    },
+    {
+      "rank": 8,
+      "code": "34100",
+      "name": "広島市",
+      "population": 1171915,
+      "unknown": 28192,
+      "rate_pct": 2.405635,
+      "selected": false
+    },
+    {
+      "rank": 9,
+      "code": "12100",
+      "name": "千葉市",
+      "population": 994846,
+      "unknown": 24499,
+      "rate_pct": 2.462592,
+      "selected": true
+    },
+    {
+      "rank": 10,
+      "code": "27140",
+      "name": "堺市",
+      "population": 802648,
+      "unknown": 20366,
+      "rate_pct": 2.537351,
+      "selected": false
+    },
+    {
+      "rank": 11,
+      "code": "40100",
+      "name": "北九州市",
+      "population": 903592,
+      "unknown": 23250,
+      "rate_pct": 2.573064,
+      "selected": false
+    },
+    {
+      "rank": 12,
+      "code": "14150",
+      "name": "相模原市",
+      "population": 718908,
+      "unknown": 20574,
+      "rate_pct": 2.86184,
+      "selected": true
+    },
+    {
+      "rank": 13,
+      "code": "04100",
+      "name": "仙台市",
+      "population": 1096146,
+      "unknown": 36025,
+      "rate_pct": 3.286515,
+      "selected": false
+    },
+    {
+      "rank": 14,
+      "code": "33100",
+      "name": "岡山市",
+      "population": 707387,
+      "unknown": 23338,
+      "rate_pct": 3.299184,
+      "selected": true
+    },
+    {
+      "rank": 15,
+      "code": "11100",
+      "name": "さいたま市",
+      "population": 1344865,
+      "unknown": 52292,
+      "rate_pct": 3.888271,
+      "selected": false
+    },
+    {
+      "rank": 16,
+      "code": "40130",
+      "name": "福岡市",
+      "population": 1662793,
+      "unknown": 85269,
+      "rate_pct": 5.128059,
+      "selected": true
+    },
+    {
+      "rank": 17,
+      "code": "26100",
+      "name": "京都市",
+      "population": 1430062,
+      "unknown": 74636,
+      "rate_pct": 5.219074,
+      "selected": false
+    },
+    {
+      "rank": 18,
+      "code": "27100",
+      "name": "大阪市",
+      "population": 2805371,
+      "unknown": 163345,
+      "rate_pct": 5.822581,
+      "selected": true
+    },
+    {
+      "rank": 19,
+      "code": "28100",
+      "name": "神戸市",
+      "population": 1494997,
+      "unknown": 88204,
+      "rate_pct": 5.899945,
+      "selected": false
+    },
+    {
+      "rank": 20,
+      "code": "23100",
+      "name": "名古屋市",
+      "population": 2345186,
+      "unknown": 152330,
+      "rate_pct": 6.495434,
+      "selected": true
+    }
+  ]
+}
