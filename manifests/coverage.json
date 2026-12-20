@@ -22,14 +22,19 @@
     {
       "city_code": "15100",
       "city_name": "新潟市",
-      "status": "queued",
+      "status": "done",
       "exception_note": "",
       "source_ids": {
         "city": "000040506423",
-        "selection": "000040506427"
+        "selection": "000040506427",
+        "age2020": "000032163305",
+        "age2025": "000040527802",
+        "housing2020": "000032163315",
+        "housing2025": "000040527812",
+        "official": "000040528554"
       },
-      "updated_at": "2026-12-19",
-      "retrieved_at": null
+      "updated_at": "2026-12-20",
+      "retrieved_at": "2026-12-20"
     },
     {
       "city_code": "01100",
