@@ -42,10 +42,20 @@ COVERAGE_PATH = Path("manifests/coverage.json")
 SOURCES_PATH = Path("manifests/demo_sources.json")
 RAW_DIR = Path("data/raw/demo")
 DEMO_DIR = Path("docs/demo/data")
-BASELINE_DEFAULT = Path("data/processed/baseline_v0.1.0") / f"machi_small_area_v{VERSION}.parquet"
-CACHE_SHA_PATH = Path("data/cache/release.sha256")
+BASELINE_DEFAULT = Path("data/processed/baseline_v0.2.0/machi_small_area_v0.2.0.parquet")
+CACHE_SHA_PATH = Path("data/processed/baseline_v0.2.0/SHA256SUMS.txt")
 AUDIT_JSON_PATH = Path("data/processed/audit_release.json")
 AUDIT_MD_PATH = Path("docs/release_audit_v0_2.md")
+
+
+def audit_md_path(release_version: str) -> Path:
+    """Derive a version-specific audit report path so prior releases stay intact."""
+    m = re.fullmatch(r"(\d+)\.(\d+)\.0", release_version)
+    if m:
+        return Path(f"docs/release_audit_v{m.group(1)}_{m.group(2)}.md")
+    slug = re.sub(r"[^0-9A-Za-z]+", "_", release_version).strip("_")
+    return Path(f"docs/release_audit_v{slug}.md")
+
 
 METRICS = ("pop_total", "pop_age_unknown", "pop_0_9")
 COUNT_COLS = [f"{m}_{y}" for y in (2020, 2025) for m in METRICS]
@@ -229,7 +239,7 @@ def _load_table_1_1() -> dict[str, tuple[int, int]]:
         return {
             str(r[5]): (int(r[10]), int(r[7]))
             for r in book["b01_01"].values
-            if r[0] in ("0", "1") and r[5] is not None
+            if r[0] in ("0", "1", "2") and r[5] is not None
         }
     finally:
         book.close()
@@ -603,14 +613,11 @@ def _audit_artifacts_and_provenance(
         if parsed_sums.get(name) != actual:
             errors.append(f"SHA256SUMS mismatch for {name}")
 
-    # 4. coverage.json vs Parquet cities
+    # 4. coverage.json vs Parquet cities (dynamic counts)
     done_entries = [c for c in coverage["cities"] if c["status"] == "done"]
-    queued_count = sum(1 for c in coverage["cities"] if c["status"] == "queued")
     parquet_cities = set(df["city_code"].unique().to_list())
-    if len(done_entries) != 20 or queued_count != 0:
-        errors.append(
-            f"coverage expected 20 done / 0 queued, got {len(done_entries)} / {queued_count}"
-        )
+    if not done_entries:
+        errors.append("coverage has no done municipalities")
     if {c["city_code"] for c in done_entries} != parquet_cities:
         errors.append("coverage done city set != Parquet city set")
 
@@ -769,7 +776,7 @@ def _audit_quality_and_hygiene() -> dict[str, Any]:
 def _render_markdown(result: dict[str, Any]) -> str:
     sections = result["sections"]
     lines = [
-        "# machi v0.2.0 公開前独立監査レポート",
+        f"# machi v{RELEASE_VERSION} 公開前独立監査レポート",
         "",
         f"- 判定: **{result['decision']}**",
         f"- 収録市数: {result['city_count']}市 / 総行数: {result['total_rows']:,}行",
@@ -780,10 +787,10 @@ def _render_markdown(result: dict[str, Any]) -> str:
         "",
         "|項目|内容|判定|不一致・未検証|備考|",
         "|---|---|---|---|---|",
-        f"|A|人口保存則（20市・両年・許容誤差0人）|{sections['A']['status']}|{sections['A']['mismatch_count']}|原表独立集計と全6指標一致|",
+        f"|A|人口保存則（収録{result['city_count']}市・両年・許容誤差0人）|{sections['A']['status']}|{sections['A']['mismatch_count']}|原表独立集計と全6指標一致|",
         f"|B|残存年齢不詳・5%超過率独立再計算|{sections['B']['status']}|{sections['B']['mismatch_count']}|残存計{sections['B']['total_residual_unknown']}人（{sections['B']['total_residual_areas']}地域）|",
-        f"|C|行政区再編・組替人口差・注記整合|{sections['C']['status']}|{sections['C']['mismatch_count']}|例外{sections['C']['exception_city_count']}市（浜松市・相模原市・京都市）|",
-        f"|D|初期10市の不変性（v0.1.0基準比較）|{sections['D']['status']}|{sections['D']['mismatch_count']} / 未検証{sections['D']['unverified_count']}|{sections['D'].get('reason', '基準Parquetと全行一致')}|",
+        f"|C|行政区再編・組替人口差・注記整合|{sections['C']['status']}|{sections['C']['mismatch_count']}|例外{sections['C']['exception_city_count']}市|",
+        f"|D|既存収録市の不変性（基準スナップショット比較）|{sections['D']['status']}|{sections['D']['mismatch_count']} / 未検証{sections['D']['unverified_count']}|{sections['D'].get('reason', '基準Parquetと全行一致')}|",
         f"|E|配布物・SHA256・出典・固定デモ10市|{sections['E']['status']}|{sections['E']['mismatch_count']}|Parquet/CSV.gz完全一致・原表{sections['E']['verified_raw_csv_count']}件検証|",
         f"|F|pytest・Ruff・Git衛生チェック|{sections['F']['status']}|{sections['F']['mismatch_count']}|{sections['F']['pytest']} / {sections['F']['ruff_check']}|",
         "",
@@ -799,7 +806,7 @@ def _render_markdown(result: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## 全20政令指定都市 監査結果一覧",
+            f"## 収録自治体 監査結果一覧（全{result['city_count']}市）",
             "",
             "|市コード|市名|行数|2020総数|2025総数|2025不詳|残存不詳(地域)|5%超過(分母)|再編|除外区|人口保存|",
             "|---|---|---:|---:|---:|---:|---:|---:|---|---|---|",
@@ -854,17 +861,23 @@ def run_audit(baseline_path: Path | None = None, *, run_quality: bool = True) ->
     row_counts = dict(df.group_by("city_code").len().iter_rows())
     demo_profiles = {c["code"]: c["profile"] for c in demo_index["cities"]}
 
-    for entry in sorted(coverage["cities"], key=lambda r: r["city_code"]):
+    done_cities = [c for c in coverage["cities"] if c["status"] == "done"]
+    for entry in sorted(done_cities, key=lambda r: r["city_code"]):
         code = entry["city_code"]
         name = entry["city_name"]
+        mtype = entry.get("municipality_type", "designated")
         pref = code[:2]
         src_map = sources[pref]
         raw20 = get_csv(src_map["age2020"][0])
         raw25 = get_csv(src_map["age2025"][0])
         off25 = get_csv(src_map["official"][0])
 
-        w20 = _city_wards(raw20, name)
-        w25 = _city_wards(raw25, name)
+        if mtype == "designated":
+            w20 = _city_wards(raw20, name)
+            w25 = _city_wards(raw25, name)
+        else:
+            w20 = {code: raw20["wards"][code]} if code in raw20["wards"] else {}
+            w25 = {code: raw25["wards"][code]} if code in raw25["wards"] else {}
         ow25 = {k: off25["wards"][k] for k in sorted(w25) if k in off25["wards"]}
 
         sum20 = [0, 0, 0]
@@ -885,8 +898,10 @@ def run_audit(baseline_path: Path | None = None, *, run_quality: bool = True) ->
             sum25[1] += wr["pop_age_unknown"]
             sum25[2] += wr["pop_0_9"]
 
-        if (sum25[0],) != (t11[code][1],) or (sum25[0], sum25[1]) != t23[code]:
-            a_extra_errors.append(f"{code} 2025: ward sum != Table 1-1 / Table 2-3")
+        if (sum25[0],) != (t11[code][1],) or (
+            mtype == "designated" and (sum25[0], sum25[1]) != t23[code]
+        ):
+            a_extra_errors.append(f"{code} 2025: sum != Table 1-1 / Table 2-3")
 
         expected_by_city[code] = tuple(sum20 + sum25)
 
@@ -1006,8 +1021,26 @@ def run_audit(baseline_path: Path | None = None, *, run_quality: bool = True) ->
         "mismatch_count": len(c_errors),
         "errors": c_errors,
     }
-    initial_codes = {c["code"] for c in demo_index["cities"]}
-    sec_d = _audit_initial_10_immutability(df, initial_codes, baseline_path)
+    baseline_target = baseline_path if baseline_path is not None else BASELINE_DEFAULT
+    if baseline_target.exists():
+        if baseline_target.suffix == ".gz":
+            with gzip.open(baseline_target, "rb") as f:
+                base_codes = set(
+                    pl.read_csv(f.read(), schema_overrides=EXPECTED_SCHEMA, infer_schema=False)[
+                        "city_code"
+                    ]
+                    .unique()
+                    .to_list()
+                )
+        else:
+            base_codes = set(
+                pl.read_parquet(baseline_target, columns=["city_code"])["city_code"]
+                .unique()
+                .to_list()
+            )
+    else:
+        base_codes = {c["code"] for c in demo_index["cities"]}
+    sec_d = _audit_initial_10_immutability(df, base_codes, baseline_path)
     sec_e = _audit_artifacts_and_provenance(df, coverage, sources, demo_index)
     sec_f = (
         _audit_quality_and_hygiene()
@@ -1046,16 +1079,34 @@ def main(argv: list[str] | None = None) -> int:
         "--baseline",
         type=Path,
         default=None,
-        help="Optional path to v0.1.0 baseline Parquet or CSV.gz for item D.",
+        help="Optional path to baseline Parquet or CSV.gz for item D.",
+    )
+    parser.add_argument(
+        "--dist-dir",
+        type=Path,
+        default=None,
+        help="Optional release directory to audit (defaults to release-v0.3.0-dev if present, else release-v0.2.0).",
     )
     args = parser.parse_args(argv)
+    global DIST_DIR, PARQUET_NAME, CSV_GZ_NAME, RELEASE_FILES, RELEASE_VERSION
+    if args.dist_dir is not None:
+        DIST_DIR = args.dist_dir
+    elif (Path("dist") / "release-v0.3.0-dev").exists():
+        DIST_DIR = Path("dist") / "release-v0.3.0-dev"
+    m = re.search(r"release-v(.+)$", DIST_DIR.name)
+    if m:
+        RELEASE_VERSION = m.group(1)
+        PARQUET_NAME = f"machi_small_area_v{RELEASE_VERSION}.parquet"
+        CSV_GZ_NAME = f"machi_small_area_v{RELEASE_VERSION}.csv.gz"
+        RELEASE_FILES = (PARQUET_NAME, CSV_GZ_NAME, SCHEMA_NAME, LICENSE_NAME)
     result = run_audit(baseline_path=args.baseline, run_quality=True)
+    report_path = audit_md_path(RELEASE_VERSION)
 
     AUDIT_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
     AUDIT_JSON_PATH.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    AUDIT_MD_PATH.write_text(_render_markdown(result), encoding="utf-8")
+    report_path.write_text(_render_markdown(result), encoding="utf-8")
 
     sec = result["sections"]
     statuses = " ".join(f"{k}={sec[k]['status']}" for k in "ABCDEF")
@@ -1063,7 +1114,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Cities: {result['city_count']} Rows: {result['total_rows']}")
     print(f"Checks: {statuses}")
     print(f"JSON: {AUDIT_JSON_PATH}")
-    print(f"Report: {AUDIT_MD_PATH}")
+    print(f"Report: {report_path}")
     if result["blockers"]:
         print(f"Blockers: {'; '.join(result['blockers'])}")
     return 0 if result["decision"] == "GO" else 1

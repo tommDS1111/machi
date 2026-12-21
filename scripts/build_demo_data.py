@@ -95,23 +95,31 @@ def encode(frame):
 
 def build_inputs(city, files, totals):
     name, code = city["name"], city["code"]
+    is_designated = city.get("municipality_type", "designated") == "designated"
     wards = []
     ages = []
     sums = []
     populations = []
     for year in (2020, 2025):
         areas, all_totals, _ = parse_age_table(files[f"age{year}"], year)
-        subset = all_totals.filter(
-            pl.col("municipality").str.starts_with(name)
-            & pl.col("municipality").str.ends_with("区")
-        )
+        if is_designated:
+            subset = all_totals.filter(
+                pl.col("municipality").str.starts_with(name)
+                & pl.col("municipality").str.ends_with("区")
+            )
+        else:
+            subset = all_totals.filter(pl.col("city_code") == code)
         populations.append(dict(subset.select("city_code", "pop_total").iter_rows()))
         wards.append(dict(subset.select("city_code", "municipality").iter_rows()))
         ages.append(areas.filter(pl.col("city_code").is_in(list(wards[-1]))))
         sums.append(subset.select("pop_total", "pop_age_unknown", "pop_0_9").sum().row(0))
     official_totals = totals[code]
-    if sums[1][0] != official_totals[1] or sums[1][:2] != (city["population"], city["unknown"]):
-        raise ValueError(f"{name}: ward totals disagree with city tables")
+    if sums[1][0] != official_totals[1] or (
+        "population" in city
+        and "unknown" in city
+        and sums[1][:2] != (city["population"], city["unknown"])
+    ):
+        raise ValueError(f"{name}: totals disagree with city tables")
     official = parse_age_table(files["official"], 2025, city_codes=tuple(wards[1]), official=True)[
         0
     ]
@@ -177,6 +185,8 @@ def references(entry, pins):
     ids = entry["source_ids"]
     tables = {}
     for key, meta in pins["tables"].items():
+        if key not in ids:
+            continue
         sid = ids[key]
         tables[key] = dict(
             meta,

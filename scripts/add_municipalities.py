@@ -45,6 +45,7 @@ RAW_DIR = Path("data/raw/demo")
 CACHE_DIR = Path("data/cache")
 CANDIDATE_PATH = Path("data/processed/candidate.json")
 LOG_DIR = Path("data/processed/logs")
+BASELINE_V020_PARQUET = Path("data/processed/baseline_v0.2.0/machi_small_area_v0.2.0.parquet")
 
 OFFICIAL_IMPUTED_ROOT_URL = (
     f"{ESTAT_BASE_URL}/stat-search/files?page=1&toukei=00200521&tstat=000001230925"
@@ -241,7 +242,7 @@ def _load_city_totals(pins: dict[str, Any]) -> dict[str, tuple[int, int]]:
     sid, sha = pins["city"]
     book = openpyxl.load_workbook(asset(sid, 0, sha), read_only=True, data_only=True)
     try:
-        return {r[5]: (r[10], r[7]) for r in book["b01_01"].values if r[0] in ("0", "1")}
+        return {r[5]: (r[10], r[7]) for r in book["b01_01"].values if r[0] in ("0", "1", "2")}
     finally:
         book.close()
 
@@ -424,29 +425,48 @@ def _verify_municipality(
 ) -> tuple[dict[str, Any], dict[str, Any], str, list[dict[str, str]]]:
     code = city["code"]
     name = city["name"]
+    is_designated = city.get("municipality_type", "designated") == "designated"
     summary, detail, table, ages, sums = build_inputs(city, files, totals)
-    if summary["reorganized"] or detail["wards_2020"] != detail["wards_2025"]:
+    if is_designated:
+        if summary["reorganized"] or detail["wards_2020"] != detail["wards_2025"]:
+            raise UnhandledMunicipalityError(
+                f"{name} ({code}): administrative ward reorganization detected; manual review required"
+            )
+    elif (
+        detail["wards_2020"] != {code: name}
+        or detail["wards_2025"] != {code: name}
+        or detail["comparable_wards"] != [code]
+    ):
         raise UnhandledMunicipalityError(
-            f"{name} ({code}): administrative ward reorganization detected; manual review required"
+            f"{name} ({code}): city code/name or 2020 adjusted population mismatch; manual review required"
         )
 
     ward_codes = tuple(sorted(detail["wards_2025"]))
     _, ward_totals_2020, _ = parse_age_table(files["age2020"], 2020, city_codes=ward_codes)
     _, ward_totals_2025, _ = parse_age_table(files["age2025"], 2025, city_codes=ward_codes)
     raw_ward_pops_2020 = dict(ward_totals_2020.select("city_code", "pop_total").iter_rows())
-    exception_note, evidence = _resolve_ward_adjustment_exception(
-        name,
-        code,
-        detail["wards_2020"],
-        detail["wards_2025"],
-        detail["comparable_wards"],
-        summary["reorganized"],
-        raw_ward_pops_2020,
-        totals,
-    )
+    if is_designated:
+        exception_note, evidence = _resolve_ward_adjustment_exception(
+            name,
+            code,
+            detail["wards_2020"],
+            detail["wards_2025"],
+            detail["comparable_wards"],
+            summary["reorganized"],
+            raw_ward_pops_2020,
+            totals,
+        )
+    else:
+        exception_note, evidence = "", []
     if sums[0][0] != totals[code][0]:
-        raise ValueError(f"{name} ({code}): 2020 total {sums[0][0]} != adjusted {totals[code][0]}")
-    if sums[1][0] != totals[code][1] or sums[1][:2] != (city["population"], city["unknown"]):
+        raise UnhandledMunicipalityError(
+            f"{name} ({code}): 2020 total {sums[0][0]} != adjusted {totals[code][0]}"
+        )
+    if sums[1][0] != totals[code][1] or (
+        "population" in city
+        and "unknown" in city
+        and sums[1][:2] != (city["population"], city["unknown"])
+    ):
         raise ValueError(f"{name} ({code}): 2025 total mismatch with Table 1-1 / Table 2-3")
 
     for year, age_df, ward_totals in (
@@ -525,6 +545,14 @@ def _validate_candidate(
             raise ValueError("Existing municipality rows changed compared to current release")
         log_lines.append(f"[drift] existing {len(prev_done_codes)} cities match previous release")
 
+    if BASELINE_V020_PARQUET.exists():
+        base_df = pl.read_parquet(BASELINE_V020_PARQUET)
+        base_codes = sorted(base_df["city_code"].unique().to_list())
+        curr_base = df.filter(pl.col("city_code").is_in(base_codes))
+        if not curr_base.equals(base_df):
+            raise ValueError("Published v0.2.0 baseline municipality rows changed")
+        log_lines.append(f"[baseline] v0.2.0 {len(base_codes)} cities immutable")
+
     log_lines.append(f"[gate] PASS cities={len(entries)} rows={df.height}")
     return df, expected
 
@@ -599,16 +627,25 @@ def cmd_add(count: int, dry_run: bool) -> int:
         for entry in targets:
             code = entry["city_code"]
             name = entry["city_name"]
+            mtype = entry.get("municipality_type", "designated")
             pref = code[:2]
-            if code not in manifest_cities:
-                raise UnhandledMunicipalityError(
-                    f"{name} ({code}): not found in selection_manifest.json"
-                )
+            if mtype == "designated":
+                if code not in manifest_cities:
+                    raise UnhandledMunicipalityError(
+                        f"{name} ({code}): not found in selection_manifest.json"
+                    )
+                city_obj = manifest_cities[code]
+            else:
+                if code not in totals:
+                    raise UnhandledMunicipalityError(
+                        f"{name} ({code}): not found in 2025 Census Table 1-1"
+                    )
+                city_obj = {"code": code, "name": name, "municipality_type": mtype}
             files, source_map, retrieved_dates, is_new_pref = _resolve_prefecture_assets(
                 pref, staged_pins, log_lines
             )
             _, _, exception_note, evidence = _verify_municipality(
-                manifest_cities[code], files, totals, log_lines
+                city_obj, files, totals, log_lines
             )
 
             if is_new_pref:
@@ -629,11 +666,14 @@ def cmd_add(count: int, dry_run: bool) -> int:
                 target_row["evidence"] = evidence
             else:
                 target_row.pop("evidence", None)
-            target_row["source_ids"] = {
-                "city": city_table_id,
-                "selection": selection_id,
-                **{k: v[0] for k, v in source_map.items()},
-            }
+            src_ids = {"city": city_table_id, **{k: v[0] for k, v in source_map.items()}}
+            if mtype == "designated":
+                src_ids = {
+                    "city": city_table_id,
+                    "selection": selection_id,
+                    **{k: v[0] for k, v in source_map.items()},
+                }
+            target_row["source_ids"] = src_ids
             target_row["updated_at"] = today
             target_row["retrieved_at"] = max(retrieved_dates.values())
 

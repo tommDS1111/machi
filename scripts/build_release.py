@@ -20,7 +20,7 @@ else:
 
 VERSION = "0.1.0"
 PIPELINE = "0.1.0"
-RELEASE_VERSION = "0.2.0"
+RELEASE_VERSION = "0.3.0-dev"
 OUT = Path("dist") / f"release-v{RELEASE_VERSION}"
 STEM = f"machi_small_area_v{RELEASE_VERSION}"
 FILES = (STEM + ".parquet", STEM + ".csv.gz", "SCHEMA.md", "DATA_LICENSE.md")
@@ -73,6 +73,8 @@ def done(ledger):
             r["status"] in ("done", "queued") and re.fullmatch(r"\d{5}", r["city_code"]),
             "invalid ledger",
         )
+        if "municipality_type" in r:
+            check(r["municipality_type"] in ("designated", "core"), "invalid municipality_type")
         date.fromisoformat(r["updated_at"])
     result = [r for r in rows if r["status"] == "done"]
     check(result, "empty release")
@@ -229,7 +231,7 @@ def regenerate(entries):
     pins = read(Path("manifests/demo_sources.json"))
     sid, sha = pins["city"]
     book = openpyxl.load_workbook(asset(sid, 0, sha), read_only=True, data_only=True)
-    totals = {r[5]: (r[10], r[7]) for r in book["b01_01"].values if r[0] in ("0", "1")}
+    totals = {r[5]: (r[10], r[7]) for r in book["b01_01"].values if r[0] in ("0", "1", "2")}
     book.close()
     index = read(DATA / "index.json")
     check(
@@ -246,15 +248,20 @@ def regenerate(entries):
     expected = {}
     for entry in entries:
         code = entry["city_code"]
-        city = cities[code]
-        check(entry["city_name"] == city["name"], f"{code}: city name mismatch")
+        mtype = entry.get("municipality_type", "designated")
         source = pins[code[:2]]
         ids = {k: v[0] for k, v in source.items()}
-        check(
-            entry["source_ids"]
-            == dict(ids, city=sid, selection=manifest["url"].split("statInfId=")[1].split("&")[0]),
-            f"{code}: source IDs",
-        )
+        if mtype == "designated":
+            city = cities[code]
+            check(entry["city_name"] == city["name"], f"{code}: city name mismatch")
+            expected_ids = dict(
+                ids, city=sid, selection=manifest["url"].split("statInfId=")[1].split("&")[0]
+            )
+        else:
+            check(code in totals, f"{code}: missing in city table")
+            city = dict(code=code, name=entry["city_name"], municipality_type=mtype)
+            expected_ids = dict(ids, city=sid)
+        check(entry["source_ids"] == expected_ids, f"{code}: source IDs")
         files = {k: asset(key, 1, digest) for k, (key, digest) in source.items()}
         inputs = build_inputs(city, files, totals)
         if code in published:

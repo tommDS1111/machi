@@ -17,7 +17,9 @@ python scripts/add_municipalities.py --next 3
 ```
 
 正常時は10行以内の要約のみ出力される。詳細ログは `data/processed/logs/` に保存される。
-追加後に `docs/project_status.md` を更新し、`pytest -q` と Ruff を通してからローカルコミットする。
+台帳には政令市と中核市（自治体コード昇順・`municipality_type` 区別）を収録。
+今後の配布ビルド先は `dist/release-v0.3.0-dev/`（公開済み `v0.1.0` / `v0.2.0` は保持）。
+追加後に `docs/project_status.md` を更新し、`pytest -q`・Ruff・`audit_release.py` を通す。
 
 ## エラー時の対応
 
@@ -29,7 +31,8 @@ python scripts/add_municipalities.py --next 3
 ## 禁止事項
 
 - コア統計ロジック・厳密整数演算・`schema_version` / `pipeline_version` の変更
-- 品質基準の緩和、既存収録自治体の数値変更、機械抽出デモ10市の変更
+- 品質基準の緩和、既存収録自治体（`v0.2.0` 20市含む）の数値変更、固定デモ10市の変更
+- 公開済み `v0.1.0` / `v0.2.0` 配布物の上書き
 - 自治体固有の `if` 分岐追加
 - `data/`・`dist/`・`.venv/`・キャッシュのコミット
 - Git履歴の書き換え・`push`・既存 GitHub Releases の上書き

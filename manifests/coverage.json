@@ -1,6 +1,16 @@
 {
   "schema_version": "0.1.0",
   "pipeline_version": "0.1.0",
+  "municipality_sources": {
+    "core": {
+      "title": "総務省「中核市一覧」",
+      "as_of": "2023-04-01",
+      "url": "https://www.soumu.go.jp/main_content/000885088.pdf",
+      "index_url": "https://www.soumu.go.jp/cyukaku/index.html",
+      "sha256": "8b83e4ba0c8ea9f464caa31cfb8138f180d4a2da6b412b296b711b3f1603de1f",
+      "retrieved_at": "2026-12-21"
+    }
+  },
   "cities": [
     {
       "city_code": "22100",
@@ -17,7 +27,8 @@
         "official": "000040528666"
       },
       "updated_at": "2026-12-19",
-      "retrieved_at": "2026-12-19"
+      "retrieved_at": "2026-12-19",
+      "municipality_type": "designated"
     },
     {
       "city_code": "15100",
@@ -34,7 +45,8 @@
         "official": "000040528554"
       },
       "updated_at": "2026-12-20",
-      "retrieved_at": "2026-12-20"
+      "retrieved_at": "2026-12-20",
+      "municipality_type": "designated"
     },
     {
       "city_code": "01100",
@@ -51,7 +63,8 @@
         "official": "000040528330"
       },
       "updated_at": "2026-12-19",
-      "retrieved_at": "2026-12-19"
+      "retrieved_at": "2026-12-19",
+      "municipality_type": "designated"
     },
     {
       "city_code": "14130",
@@ -68,7 +81,8 @@
         "official": "000040528538"
       },
       "updated_at": "2026-12-20",
-      "retrieved_at": "2026-12-19"
+      "retrieved_at": "2026-12-19",
+      "municipality_type": "designated"
     },
     {
       "city_code": "22130",
@@ -95,7 +109,8 @@
           "label": "旧7区合計と2020年組替人口はともに790,718人",
           "source": "city"
         }
-      ]
+      ],
+      "municipality_type": "designated"
     },
     {
       "city_code": "14100",
@@ -112,7 +127,8 @@
         "official": "000040528538"
       },
       "updated_at": "2026-12-21",
-      "retrieved_at": "2026-12-19"
+      "retrieved_at": "2026-12-19",
+      "municipality_type": "designated"
     },
     {
       "city_code": "43100",
@@ -129,7 +145,8 @@
         "official": "000040529002"
       },
       "updated_at": "2026-12-19",
-      "retrieved_at": "2026-12-19"
+      "retrieved_at": "2026-12-19",
+      "municipality_type": "designated"
     },
     {
       "city_code": "34100",
@@ -146,7 +163,8 @@
         "official": "000040528858"
       },
       "updated_at": "2026-12-21",
-      "retrieved_at": "2026-12-21"
+      "retrieved_at": "2026-12-21",
+      "municipality_type": "designated"
     },
     {
       "city_code": "12100",
@@ -163,7 +181,8 @@
         "official": "000040528506"
       },
       "updated_at": "2026-12-19",
-      "retrieved_at": "2026-12-19"
+      "retrieved_at": "2026-12-19",
+      "municipality_type": "designated"
     },
     {
       "city_code": "27140",
@@ -180,7 +199,8 @@
         "official": "000040528746"
       },
       "updated_at": "2026-12-21",
-      "retrieved_at": "2026-12-19"
+      "retrieved_at": "2026-12-19",
+      "municipality_type": "designated"
     },
     {
       "city_code": "40100",
@@ -197,7 +217,8 @@
         "official": "000040528954"
       },
       "updated_at": "2026-12-21",
-      "retrieved_at": "2026-12-19"
+      "retrieved_at": "2026-12-19",
+      "municipality_type": "designated"
     },
     {
       "city_code": "14150",
@@ -224,7 +245,8 @@
           "label": "同区の2020年組替人口 273,871人",
           "source": "city"
         }
-      ]
+      ],
+      "municipality_type": "designated"
     },
     {
       "city_code": "04100",
@@ -241,7 +263,8 @@
         "official": "000040528378"
       },
       "updated_at": "2026-12-21",
-      "retrieved_at": "2026-12-21"
+      "retrieved_at": "2026-12-21",
+      "municipality_type": "designated"
     },
     {
       "city_code": "33100",
@@ -258,7 +281,8 @@
         "official": "000040528842"
       },
       "updated_at": "2026-12-19",
-      "retrieved_at": "2026-12-19"
+      "retrieved_at": "2026-12-19",
+      "municipality_type": "designated"
     },
     {
       "city_code": "11100",
@@ -275,7 +299,8 @@
         "official": "000040528490"
       },
       "updated_at": "2026-12-21",
-      "retrieved_at": "2026-12-21"
+      "retrieved_at": "2026-12-21",
+      "municipality_type": "designated"
     },
     {
       "city_code": "40130",
@@ -292,7 +317,8 @@
         "official": "000040528954"
       },
       "updated_at": "2026-12-19",
-      "retrieved_at": "2026-12-19"
+      "retrieved_at": "2026-12-19",
+      "municipality_type": "designated"
     },
     {
       "city_code": "26100",
@@ -331,7 +357,8 @@
           "label": "市計2020年原表・組替人口とも 1,463,723人（組替差合計0）",
           "source": "city"
         }
-      ]
+      ],
+      "municipality_type": "designated"
     },
     {
       "city_code": "27100",
@@ -348,7 +375,8 @@
         "official": "000040528746"
       },
       "updated_at": "2026-12-19",
-      "retrieved_at": "2026-12-19"
+      "retrieved_at": "2026-12-19",
+      "municipality_type": "designated"
     },
     {
       "city_code": "28100",
@@ -365,7 +393,8 @@
         "official": "000040528762"
       },
       "updated_at": "2026-12-21",
-      "retrieved_at": "2026-12-21"
+      "retrieved_at": "2026-12-21",
+      "municipality_type": "designated"
     },
     {
       "city_code": "23100",
@@ -382,7 +411,752 @@
         "official": "000040528682"
       },
       "updated_at": "2026-12-19",
-      "retrieved_at": "2026-12-19"
+      "retrieved_at": "2026-12-19",
+      "municipality_type": "designated"
+    },
+    {
+      "city_code": "01202",
+      "city_name": "函館市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "01204",
+      "city_name": "旭川市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "02201",
+      "city_name": "青森市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "02203",
+      "city_name": "八戸市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "03201",
+      "city_name": "盛岡市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "05201",
+      "city_name": "秋田市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "06201",
+      "city_name": "山形市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "07201",
+      "city_name": "福島市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "07203",
+      "city_name": "郡山市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "07204",
+      "city_name": "いわき市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "08201",
+      "city_name": "水戸市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "09201",
+      "city_name": "宇都宮市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "10201",
+      "city_name": "前橋市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "10202",
+      "city_name": "高崎市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "11201",
+      "city_name": "川越市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "11203",
+      "city_name": "川口市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "11222",
+      "city_name": "越谷市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "12204",
+      "city_name": "船橋市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "12217",
+      "city_name": "柏市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "13201",
+      "city_name": "八王子市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "14201",
+      "city_name": "横須賀市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "16201",
+      "city_name": "富山市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "17201",
+      "city_name": "金沢市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "18201",
+      "city_name": "福井市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "19201",
+      "city_name": "甲府市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "20201",
+      "city_name": "長野市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "20202",
+      "city_name": "松本市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "21201",
+      "city_name": "岐阜市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "23201",
+      "city_name": "豊橋市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "23202",
+      "city_name": "岡崎市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "23203",
+      "city_name": "一宮市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "23211",
+      "city_name": "豊田市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "25201",
+      "city_name": "大津市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "27203",
+      "city_name": "豊中市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "27205",
+      "city_name": "吹田市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "27207",
+      "city_name": "高槻市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "27210",
+      "city_name": "枚方市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "27212",
+      "city_name": "八尾市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "27215",
+      "city_name": "寝屋川市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "27227",
+      "city_name": "東大阪市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "28201",
+      "city_name": "姫路市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "28202",
+      "city_name": "尼崎市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "28203",
+      "city_name": "明石市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "28204",
+      "city_name": "西宮市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "29201",
+      "city_name": "奈良市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "30201",
+      "city_name": "和歌山市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "31201",
+      "city_name": "鳥取市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "32201",
+      "city_name": "松江市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "33202",
+      "city_name": "倉敷市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "34202",
+      "city_name": "呉市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "34207",
+      "city_name": "福山市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "35201",
+      "city_name": "下関市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "37201",
+      "city_name": "高松市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "38201",
+      "city_name": "松山市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "39201",
+      "city_name": "高知市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "40203",
+      "city_name": "久留米市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "42201",
+      "city_name": "長崎市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "42202",
+      "city_name": "佐世保市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "44201",
+      "city_name": "大分市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "45201",
+      "city_name": "宮崎市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "46201",
+      "city_name": "鹿児島市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
+    },
+    {
+      "city_code": "47201",
+      "city_name": "那覇市",
+      "municipality_type": "core",
+      "status": "queued",
+      "exception_note": "",
+      "source_ids": {
+        "city": "000040506423"
+      },
+      "updated_at": "2026-12-21",
+      "retrieved_at": null
     }
   ]
 }

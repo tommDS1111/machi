@@ -149,6 +149,7 @@ def _setup_env(
     monkeypatch.setattr(cli, "LOG_DIR", log_dir)
     monkeypatch.setattr(cli, "RAW_DIR", raw_dir)
     monkeypatch.setattr(cli, "CACHE_DIR", cache_dir)
+    monkeypatch.setattr(cli, "BASELINE_V020_PARQUET", tmp_path / "no_baseline.parquet")
     monkeypatch.setattr(cli, "DATA", demo_dir / "data")
     monkeypatch.setattr(cli, "select", lambda: selection)
     monkeypatch.setattr(
@@ -563,3 +564,100 @@ def test_next_records_exception_note_and_evidence_on_excluded_wards(tmp_path, mo
     bad_df = pl.from_dicts([bad_row], schema=gate.SCHEMA)
     with pytest.raises(ValueError, match="excluded comparison"):
         gate.validate(bad_df, {"14100": (0, 0, 0, 110, 4, 8)})
+
+
+def test_coverage_ledger_contains_sorted_core_cities():
+    cov = json.loads(Path("manifests/coverage.json").read_text(encoding="utf-8"))
+    src = cov["municipality_sources"]["core"]
+    assert src["as_of"] == "2023-04-01"
+    assert src["url"].startswith("https://www.soumu.go.jp/")
+    assert len(src["sha256"]) == 64
+    cities = cov["cities"]
+    codes = [c["city_code"] for c in cities]
+    assert len(codes) == len(set(codes))
+    designated = [c for c in cities if c["municipality_type"] == "designated"]
+    core = [c for c in cities if c["municipality_type"] == "core"]
+    assert designated and all(c["status"] == "done" for c in designated)
+    assert core and [c["city_code"] for c in core] == sorted(c["city_code"] for c in core)
+
+
+def test_core_city_add_without_selection_manifest(tmp_path, monkeypatch, capsys):
+    ledger_path, sources_path, log_dir, _ = _setup_env(
+        tmp_path, monkeypatch, include_prev_parquet=True
+    )
+    ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    ledger["cities"][0]["municipality_type"] = "designated"
+    ledger["cities"] = [
+        ledger["cities"][0],
+        {
+            "city_code": "01202",
+            "city_name": "函館市",
+            "municipality_type": "core",
+            "status": "queued",
+            "exception_note": "",
+            "source_ids": {"city": "000040506423"},
+            "updated_at": "2026-12-21",
+            "retrieved_at": None,
+        },
+    ]
+    ledger_path.write_text(
+        json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    sources = json.loads(sources_path.read_text(encoding="utf-8"))
+    sources["01"] = {
+        "age2020": ["000032163095", "a1"],
+        "age2025": ["000040527578", "a2"],
+        "housing2020": ["000032163105", "a3"],
+        "housing2025": ["000040527588", "a4"],
+        "official": ["000040528330", "a5"],
+    }
+    for sid in ("000032163095", "000040527578", "000032163105", "000040527588", "000040528330"):
+        sources["retrieved_at"][sid] = "2026-12-19"
+    sources_path.write_text(
+        json.dumps(sources, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(
+        cli, "_load_city_totals", lambda pins: {"14150": (100, 110), "01202": (100, 110)}
+    )
+    monkeypatch.setattr(
+        cli,
+        "_resolve_prefecture_assets",
+        lambda pref, pins, logs: (
+            {},
+            dict(pins["01"]),
+            {s: "2026-12-19" for s, _ in pins["01"].values()},
+            False,
+        ),
+    )
+    monkeypatch.setattr(cli, "BASELINE_V020_PARQUET", tmp_path / "no_baseline.parquet")
+
+    rc = cli.main(["--next", "1"])
+    out = capsys.readouterr().out.strip().splitlines()
+    assert rc == 0
+    assert out[0] == "SUCCESS"
+    assert "函館市 (01202)" in out[1]
+    updated = json.loads(ledger_path.read_text(encoding="utf-8"))
+    core_row = next(c for c in updated["cities"] if c["city_code"] == "01202")
+    assert core_row["status"] == "done"
+    assert "selection" not in core_row["source_ids"]
+    assert core_row["source_ids"]["city"] == "000040506423"
+    assert len(list(log_dir.glob("add_*.log"))) == 1
+
+
+def test_core_city_2020_mismatch_stops(monkeypatch):
+    def fake_build_inputs(city, files, totals):
+        detail = {
+            "wards_2020": {"01202": "函館市"},
+            "wards_2025": {"01202": "函館市"},
+            "comparable_wards": [],
+        }
+        return {"reorganized": False, "excluded": ["函館市"]}, detail, None, [], []
+
+    monkeypatch.setattr(cli, "build_inputs", fake_build_inputs)
+    with pytest.raises(cli.UnhandledMunicipalityError, match="2020 adjusted population mismatch"):
+        cli._verify_municipality(
+            {"code": "01202", "name": "函館市", "municipality_type": "core"},
+            {},
+            {"01202": (105, 110)},
+            [],
+        )

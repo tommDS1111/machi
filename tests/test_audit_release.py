@@ -131,10 +131,24 @@ def test_residual_unknown_consistency_and_5pct_recalc():
 
 
 def test_audit_markdown_has_no_absolute_paths():
+    import json
+
     md_path = Path("docs/release_audit_v0_2.md")
     if not md_path.exists():
         return
+    cov = json.loads(Path("manifests/coverage.json").read_text(encoding="utf-8"))
+    done_count = sum(1 for c in cov["cities"] if c["status"] == "done")
     txt = md_path.read_text(encoding="utf-8")
     for prefix in ("/Us" + "ers/", "/ho" + "me/", "C:\\" + "Users\\"):
         assert prefix not in txt
-    assert len([ln for ln in txt.splitlines() if ln.startswith("|") and ln[1:6].isdigit()]) == 20
+    assert (
+        len([ln for ln in txt.splitlines() if ln.startswith("|") and ln[1:6].isdigit()])
+        == done_count
+    )
+
+
+def test_audit_md_path_separates_versions():
+    assert audit.audit_md_path("0.2.0") == Path("docs/release_audit_v0_2.md")
+    assert audit.audit_md_path("0.3.0") == Path("docs/release_audit_v0_3.md")
+    assert audit.audit_md_path("0.3.0-dev") == Path("docs/release_audit_v0_3_0_dev.md")
+    assert audit.audit_md_path("0.3.0-dev") != audit.audit_md_path("0.2.0")
