@@ -185,7 +185,7 @@ def _setup_env(
 
     monkeypatch.setattr(cli, "_resolve_prefecture_assets", fake_resolve)
     monkeypatch.setattr(
-        cli, "_verify_municipality", lambda city, files, totals, log_lines: ({}, {})
+        cli, "_verify_municipality", lambda city, files, totals, log_lines: ({}, {}, "", [])
     )
     monkeypatch.setattr(gate, "regenerate", fake_regenerate)
     monkeypatch.setattr(gate, "package", lambda folder, df, expected, entries: None)
@@ -483,3 +483,83 @@ def test_official_imputed_rejects_ward_residual_sum_mismatch():
         cli._verify_official_imputed_table(
             "例市", "99100", raw_areas, raw_totals, off_areas, off_totals, []
         )
+
+
+def test_ward_adjustment_zero_sum_allows_excluded_wards_with_evidence():
+    wards = {"99101": "例市甲区", "99102": "例市乙区", "99103": "例市丙区"}
+    raw_pops = {"99101": 100, "99102": 200, "99103": 300}
+    totals = {"99100": (600, 590), "99101": (100, 95), "99102": (207, 200), "99103": (293, 295)}
+    note, evidence = cli._resolve_ward_adjustment_exception(
+        "例市", "99100", wards, wards, ["99101"], False, raw_pops, totals
+    )
+    assert "乙区" in note and "丙区" in note
+    assert "差合計0" in note and "600人一致" in note
+    assert len(evidence) == 5
+    assert {e["source"] for e in evidence} == {"age2020", "city"}
+
+
+def test_ward_adjustment_nonzero_sum_or_city_mismatch_stops():
+    wards = {"99101": "例市甲区", "99102": "例市乙区"}
+    raw_pops = {"99101": 100, "99102": 200}
+    totals = {"99100": (304, 300), "99101": (100, 95), "99102": (204, 205)}
+    with pytest.raises(cli.UnhandledMunicipalityError, match="city_diff=4"):
+        cli._resolve_ward_adjustment_exception(
+            "例市", "99100", wards, wards, ["99101"], False, raw_pops, totals
+        )
+
+
+def test_ward_adjustment_reorganization_still_stops():
+    wards_2020 = {"99101": "例市甲区", "99102": "例市乙区"}
+    wards_2025 = {"99101": "例市甲区", "99103": "例市新区"}
+    raw_pops = {"99101": 100, "99102": 200}
+    totals = {"99100": (300, 300), "99101": (100, 100), "99102": (200, 200)}
+    with pytest.raises(cli.UnhandledMunicipalityError, match="reorganization"):
+        cli._resolve_ward_adjustment_exception(
+            "例市", "99100", wards_2020, wards_2025, ["99101"], True, raw_pops, totals
+        )
+
+
+def test_ward_adjustment_all_wards_mismatched_stops():
+    wards = {"99101": "例市甲区", "99102": "例市乙区"}
+    raw_pops = {"99101": 100, "99102": 200}
+    totals = {"99100": (300, 300), "99101": (105, 100), "99102": (195, 200)}
+    with pytest.raises(cli.UnhandledMunicipalityError, match="2020 adjusted population mismatch"):
+        cli._resolve_ward_adjustment_exception(
+            "例市", "99100", wards, wards, [], False, raw_pops, totals
+        )
+
+
+def test_next_records_exception_note_and_evidence_on_excluded_wards(tmp_path, monkeypatch, capsys):
+    ledger_path, sources_path, log_dir, _ = _setup_env(
+        tmp_path, monkeypatch, include_prev_parquet=True
+    )
+    sample_note = "乙区・丙区は2020年組替人口に差（差合計0、市計600人一致）があり両年を別行で収録。"
+    sample_evidence = [{"label": "市計600人", "source": "city"}]
+    monkeypatch.setattr(
+        cli,
+        "_verify_municipality",
+        lambda city, files, totals, log_lines: ({}, {}, sample_note, sample_evidence),
+    )
+    rc = cli.main(["--next", "1"])
+    out = capsys.readouterr().out.strip().splitlines()
+    assert rc == 0
+    assert out[0] == "SUCCESS"
+    updated_ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    yokohama = next(c for c in updated_ledger["cities"] if c["city_code"] == "14100")
+    assert yokohama["exception_note"] == sample_note
+    assert yokohama["evidence"] == sample_evidence
+    assert len(list(log_dir.glob("add_*.log"))) == 1
+
+    # Verify excluded single-year rows cannot carry comparison verdicts in release gate.
+    bad_row = _make_row("14100", "横浜市", "2025:14102_0001")
+    bad_row.update(
+        status="only_2025",
+        ward_excluded=True,
+        exception_note=sample_note,
+        pop_total_2020=None,
+        pop_age_unknown_2020=None,
+        pop_0_9_2020=None,
+    )
+    bad_df = pl.from_dicts([bad_row], schema=gate.SCHEMA)
+    with pytest.raises(ValueError, match="excluded comparison"):
+        gate.validate(bad_df, {"14100": (0, 0, 0, 110, 4, 8)})

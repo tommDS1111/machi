@@ -346,40 +346,113 @@ def _verify_official_imputed_table(
     return residual_unknown, residual_areas
 
 
+def _resolve_ward_adjustment_exception(
+    name: str,
+    code: str,
+    wards_2020: dict[str, str],
+    wards_2025: dict[str, str],
+    comparable_wards: list[str],
+    reorganized: bool,
+    raw_ward_pops_2020: dict[str, int],
+    totals: dict[str, tuple[int, int]],
+) -> tuple[str, list[dict[str, str]]]:
+    """Allow zero-sum inter-ward 2020 adjusted-population differences with evidence.
+
+    Stops on administrative ward reorganization, city-total mismatch, non-zero net
+    difference, or when no comparable ward remains.
+    """
+    if reorganized or wards_2020 != wards_2025:
+        raise UnhandledMunicipalityError(
+            f"{name} ({code}): administrative ward reorganization detected; manual review required"
+        )
+    city_raw_2020 = sum(raw_ward_pops_2020.values())
+    city_adj_2020 = totals[code][0]
+    diffs: list[tuple[str, str, int, int, int]] = []
+    for wc in sorted(wards_2020):
+        raw_p = raw_ward_pops_2020[wc]
+        adj_p = totals[wc][0]
+        if raw_p != adj_p:
+            diffs.append((wc, wards_2020[wc], raw_p, adj_p, adj_p - raw_p))
+    expected_comparable = sorted(set(wards_2020) - {wc for wc, *_ in diffs})
+    if comparable_wards != expected_comparable:
+        raise UnhandledMunicipalityError(
+            f"{name} ({code}): comparable ward set differs from adjustment check; manual review required"
+        )
+    if not diffs:
+        if city_raw_2020 != city_adj_2020:
+            raise ValueError(
+                f"{name} ({code}): 2020 total {city_raw_2020} != adjusted {city_adj_2020}"
+            )
+        return "", []
+
+    net_diff = sum(d[4] for d in diffs)
+    if city_raw_2020 != city_adj_2020 or net_diff != 0 or not comparable_wards:
+        excluded_names = ", ".join(d[1] for d in diffs)
+        raise UnhandledMunicipalityError(
+            f"{name} ({code}): 2020 adjusted population mismatch in {excluded_names} "
+            f"(city_diff={city_adj_2020 - city_raw_2020}, ward_net_diff={net_diff}); "
+            "manual review required"
+        )
+
+    shorts = [ward_name.removeprefix(name) or ward_name for _, ward_name, *_ in diffs]
+    detail_text = "、".join(
+        f"{short}（{raw_p:,}→{adj_p:,}、{diff:+,}）"
+        for short, (_, _, raw_p, adj_p, diff) in zip(shorts, diffs, strict=True)
+    )
+    exception_note = (
+        f"{'・'.join(shorts)}は2020年組替人口に差（{detail_text}、"
+        f"差合計0、市計{city_adj_2020:,}人一致）があり両年を別行で収録。"
+    )
+    evidence: list[dict[str, str]] = []
+    for short, (wc, _, raw_p, adj_p, _) in zip(shorts, diffs, strict=True):
+        evidence.append({"label": f"{short}（{wc}）の2020年原表 {raw_p:,}人", "source": "age2020"})
+        evidence.append({"label": f"{short}（{wc}）の2020年組替人口 {adj_p:,}人", "source": "city"})
+    evidence.append(
+        {
+            "label": f"市計2020年原表・組替人口とも {city_adj_2020:,}人（組替差合計0）",
+            "source": "city",
+        }
+    )
+    return exception_note, evidence
+
+
 def _verify_municipality(
     city: dict[str, Any],
     files: dict[str, Path],
     totals: dict[str, tuple[int, int]],
     log_lines: list[str],
-) -> tuple[dict[str, Any], dict[str, Any]]:
+) -> tuple[dict[str, Any], dict[str, Any], str, list[dict[str, str]]]:
     code = city["code"]
     name = city["name"]
     summary, detail, table, ages, sums = build_inputs(city, files, totals)
-    if summary["reorganized"]:
+    if summary["reorganized"] or detail["wards_2020"] != detail["wards_2025"]:
         raise UnhandledMunicipalityError(
             f"{name} ({code}): administrative ward reorganization detected; manual review required"
         )
-    if summary["excluded"]:
-        excluded_names = ", ".join(summary["excluded"])
-        raise UnhandledMunicipalityError(
-            f"{name} ({code}): 2020 adjusted population mismatch in {excluded_names}; manual review required"
-        )
-    if (
-        detail["comparable_wards"] != sorted(detail["wards_2020"])
-        or detail["wards_2020"] != detail["wards_2025"]
-    ):
-        raise UnhandledMunicipalityError(
-            f"{name} ({code}): ward code/name set differs between 2020 and 2025; manual review required"
-        )
 
     ward_codes = tuple(sorted(detail["wards_2025"]))
+    _, ward_totals_2020, _ = parse_age_table(files["age2020"], 2020, city_codes=ward_codes)
+    _, ward_totals_2025, _ = parse_age_table(files["age2025"], 2025, city_codes=ward_codes)
+    raw_ward_pops_2020 = dict(ward_totals_2020.select("city_code", "pop_total").iter_rows())
+    exception_note, evidence = _resolve_ward_adjustment_exception(
+        name,
+        code,
+        detail["wards_2020"],
+        detail["wards_2025"],
+        detail["comparable_wards"],
+        summary["reorganized"],
+        raw_ward_pops_2020,
+        totals,
+    )
     if sums[0][0] != totals[code][0]:
         raise ValueError(f"{name} ({code}): 2020 total {sums[0][0]} != adjusted {totals[code][0]}")
     if sums[1][0] != totals[code][1] or sums[1][:2] != (city["population"], city["unknown"]):
         raise ValueError(f"{name} ({code}): 2025 total mismatch with Table 1-1 / Table 2-3")
 
-    for year, age_df in zip((2020, 2025), ages, strict=True):
-        _, ward_totals, _ = parse_age_table(files[f"age{year}"], year, city_codes=ward_codes)
+    for year, age_df, ward_totals in (
+        (2020, ages[0], ward_totals_2020),
+        (2025, ages[1], ward_totals_2025),
+    ):
         for row in ward_totals.sort("city_code").iter_rows(named=True):
             wc = row["city_code"]
             ns = age_df.filter(
@@ -393,21 +466,22 @@ def _verify_municipality(
     off_areas, off_totals, _ = parse_age_table(
         files["official"], 2025, city_codes=ward_codes, official=True
     )
-    _, raw_totals, _ = parse_age_table(files["age2025"], 2025, city_codes=ward_codes)
     _verify_official_imputed_table(
-        name, code, ages[1], raw_totals, off_areas, off_totals, log_lines
+        name, code, ages[1], ward_totals_2025, off_areas, off_totals, log_lines
     )
 
+    if exception_note:
+        log_lines.append(f"[excluded_wards] {name} ({code}): {exception_note}")
     counts = (
         dict(table.group_by("stat_status").len().sort("stat_status").iter_rows())
         if table is not None
         else {}
     )
     log_lines.append(
-        f"[verify] {name} ({code}): wards={len(ward_codes)} rows={table.height if table is not None else 0} "
-        f"status={counts} profile={summary['profile']}"
+        f"[verify] {name} ({code}): wards={len(ward_codes)} comparable={len(detail['comparable_wards'])} "
+        f"rows={table.height if table is not None else 0} status={counts} profile={summary['profile']}"
     )
-    return summary, detail
+    return summary, detail, exception_note, evidence
 
 
 @contextlib.contextmanager
@@ -533,7 +607,9 @@ def cmd_add(count: int, dry_run: bool) -> int:
             files, source_map, retrieved_dates, is_new_pref = _resolve_prefecture_assets(
                 pref, staged_pins, log_lines
             )
-            _verify_municipality(manifest_cities[code], files, totals, log_lines)
+            _, _, exception_note, evidence = _verify_municipality(
+                manifest_cities[code], files, totals, log_lines
+            )
 
             if is_new_pref:
                 pref_entries = {k: v for k, v in staged_pins.items() if re.fullmatch(r"\d{2}", k)}
@@ -548,7 +624,11 @@ def cmd_add(count: int, dry_run: bool) -> int:
 
             target_row = candidate_by_code[code]
             target_row["status"] = "done"
-            target_row["exception_note"] = ""
+            target_row["exception_note"] = exception_note
+            if evidence:
+                target_row["evidence"] = evidence
+            else:
+                target_row.pop("evidence", None)
             target_row["source_ids"] = {
                 "city": city_table_id,
                 "selection": selection_id,
