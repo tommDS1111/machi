@@ -100,7 +100,7 @@
     {
       "city_code": "14100",
       "city_name": "横浜市",
-      "status": "queued",
+      "status": "done",
       "exception_note": "",
       "source_ids": {
         "city": "000040506423",
@@ -111,8 +111,8 @@
         "housing2025": "000040527796",
         "official": "000040528538"
       },
-      "updated_at": "2026-12-19",
-      "retrieved_at": null
+      "updated_at": "2026-12-21",
+      "retrieved_at": "2026-12-19"
     },
     {
       "city_code": "43100",
@@ -134,14 +134,19 @@
     {
       "city_code": "34100",
       "city_name": "広島市",
-      "status": "queued",
+      "status": "done",
       "exception_note": "",
       "source_ids": {
         "city": "000040506423",
-        "selection": "000040506427"
+        "selection": "000040506427",
+        "age2020": "000032163590",
+        "age2025": "000040528106",
+        "housing2020": "000032163600",
+        "housing2025": "000040528116",
+        "official": "000040528858"
       },
-      "updated_at": "2026-12-19",
-      "retrieved_at": null
+      "updated_at": "2026-12-21",
+      "retrieved_at": "2026-12-21"
     },
     {
       "city_code": "12100",
@@ -163,7 +168,7 @@
     {
       "city_code": "27140",
       "city_name": "堺市",
-      "status": "queued",
+      "status": "done",
       "exception_note": "",
       "source_ids": {
         "city": "000040506423",
@@ -174,13 +179,13 @@
         "housing2025": "000040528004",
         "official": "000040528746"
       },
-      "updated_at": "2026-12-19",
-      "retrieved_at": null
+      "updated_at": "2026-12-21",
+      "retrieved_at": "2026-12-19"
     },
     {
       "city_code": "40100",
       "city_name": "北九州市",
-      "status": "queued",
+      "status": "done",
       "exception_note": "",
       "source_ids": {
         "city": "000040506423",
@@ -191,8 +196,8 @@
         "housing2025": "000040528212",
         "official": "000040528954"
       },
-      "updated_at": "2026-12-19",
-      "retrieved_at": null
+      "updated_at": "2026-12-21",
+      "retrieved_at": "2026-12-19"
     },
     {
       "city_code": "14150",
@@ -224,14 +229,19 @@
     {
       "city_code": "04100",
       "city_name": "仙台市",
-      "status": "queued",
+      "status": "done",
       "exception_note": "",
       "source_ids": {
         "city": "000040506423",
-        "selection": "000040506427"
+        "selection": "000040506427",
+        "age2020": "000032163140",
+        "age2025": "000040527626",
+        "housing2020": "000032163150",
+        "housing2025": "000040527636",
+        "official": "000040528378"
       },
-      "updated_at": "2026-12-19",
-      "retrieved_at": null
+      "updated_at": "2026-12-21",
+      "retrieved_at": "2026-12-21"
     },
     {
       "city_code": "33100",
@@ -253,14 +263,19 @@
     {
       "city_code": "11100",
       "city_name": "さいたま市",
-      "status": "queued",
+      "status": "done",
       "exception_note": "",
       "source_ids": {
         "city": "000040506423",
-        "selection": "000040506427"
+        "selection": "000040506427",
+        "age2020": "000032163245",
+        "age2025": "000040527738",
+        "housing2020": "000032163255",
+        "housing2025": "000040527748",
+        "official": "000040528490"
       },
-      "updated_at": "2026-12-19",
-      "retrieved_at": null
+      "updated_at": "2026-12-21",
+      "retrieved_at": "2026-12-21"
     },
     {
       "city_code": "40130",
@@ -282,14 +297,41 @@
     {
       "city_code": "26100",
       "city_name": "京都市",
-      "status": "queued",
-      "exception_note": "",
+      "status": "done",
+      "exception_note": "南区・伏見区は2020年組替人口に差（南区（101,970→101,977、+7）、伏見区（277,858→277,851、-7）、差合計0、市計1,463,723人一致）があり両年を別行で収録。",
       "source_ids": {
         "city": "000040506423",
-        "selection": "000040506427"
+        "selection": "000040506427",
+        "age2020": "000032163470",
+        "age2025": "000040527978",
+        "housing2020": "000032163480",
+        "housing2025": "000040527988",
+        "official": "000040528730"
       },
-      "updated_at": "2026-12-19",
-      "retrieved_at": null
+      "updated_at": "2026-12-21",
+      "retrieved_at": "2026-12-21",
+      "evidence": [
+        {
+          "label": "南区（26107）の2020年原表 101,970人",
+          "source": "age2020"
+        },
+        {
+          "label": "南区（26107）の2020年組替人口 101,977人",
+          "source": "city"
+        },
+        {
+          "label": "伏見区（26109）の2020年原表 277,858人",
+          "source": "age2020"
+        },
+        {
+          "label": "伏見区（26109）の2020年組替人口 277,851人",
+          "source": "city"
+        },
+        {
+          "label": "市計2020年原表・組替人口とも 1,463,723人（組替差合計0）",
+          "source": "city"
+        }
+      ]
     },
     {
       "city_code": "27100",
@@ -311,14 +353,19 @@
     {
       "city_code": "28100",
       "city_name": "神戸市",
-      "status": "queued",
+      "status": "done",
       "exception_note": "",
       "source_ids": {
         "city": "000040506423",
-        "selection": "000040506427"
+        "selection": "000040506427",
+        "age2020": "000032163500",
+        "age2025": "000040528010",
+        "housing2020": "000032163510",
+        "housing2025": "000040528020",
+        "official": "000040528762"
       },
-      "updated_at": "2026-12-19",
-      "retrieved_at": null
+      "updated_at": "2026-12-21",
+      "retrieved_at": "2026-12-21"
     },
     {
       "city_code": "23100",

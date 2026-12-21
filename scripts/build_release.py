@@ -20,8 +20,9 @@ else:
 
 VERSION = "0.1.0"
 PIPELINE = "0.1.0"
-OUT = Path("dist") / f"release-v{VERSION}"
-STEM = f"machi_small_area_v{VERSION}"
+RELEASE_VERSION = "0.2.0"
+OUT = Path("dist") / f"release-v{RELEASE_VERSION}"
+STEM = f"machi_small_area_v{RELEASE_VERSION}"
 FILES = (STEM + ".parquet", STEM + ".csv.gz", "SCHEMA.md", "DATA_LICENSE.md")
 LEDGER = Path("manifests/coverage.json")
 METRICS = ("pop_total", "pop_age_unknown", "pop_0_9")
@@ -273,6 +274,7 @@ def regenerate(entries):
 def documents(entries):
     schema = f"""# machi 小地域データ
 
+release_version = {RELEASE_VERSION}
 schema_version = {VERSION}
 pipeline_version = {PIPELINE}
 

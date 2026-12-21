@@ -9,7 +9,7 @@ from machi.config import (
 )
 from machi.engine.query import ComparisonResult
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "BoundaryPolicy",
