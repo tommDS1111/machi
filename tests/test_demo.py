@@ -176,6 +176,12 @@ def test_demo_html_controls_and_subpath():
     assert "profile-only" in html
     assert "浜松市の行政区再編" in html
     assert "相模原市" in html
+    assert "仮定内で増加" in html
+    assert "仮定内で減少" in html
+    assert "増加断定" not in html
+    assert "減少断定" not in html
+    assert "2025年の実境界は未照合" in html
     assert "2025年実境界は未取得" in html
+    assert "公開先の設定後に利用できます" not in html
     assert "選定根拠" in html
     assert "利用規約" in html

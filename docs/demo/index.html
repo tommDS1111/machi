@@ -59,12 +59,13 @@ details a{color:#075998;text-underline-offset:3px}
 <input id="cap" type="range" min="0" max="20" step="0.5" value="5">
 <small id="range-note">0% 〜 20%　｜　0.5ポイント刻み（初期値5%）｜　スライダー値は仮定であり確率ではありません。</small>
 </section>
-<h2>政令指定都市 10市の比較</h2>
+<h2>政令指定都市 10市の比較（固定デモ／配布データは全82市）</h2>
 <p id="summary-desc">順位と年齢不詳率は2025年の市全体の原数値です。5%超過率は、公式補完で0〜9歳への配分が不詳者の5%を超えた小地域の割合です。不詳者と年齢判明者がいて公表範囲が一致する地域を分母とし、スライダーには連動しません。</p>
 <p>市名を選ぶと、年齢不詳者が多い小地域の内訳が開きます。判定の単位は地域数です。</p>
 <div class="scroll"><table id="summary">
-<thead><tr><th>順位</th><th>都市</th><th>年齢不詳率</th><th class="col-profile">5%超過率</th><th>増加断定</th><th>判断保留</th><th>減少断定</th><th>横ばい</th></tr></thead>
+<thead><tr><th>順位</th><th>都市</th><th>年齢不詳率</th><th class="col-profile">5%超過率</th><th>仮定内で増加</th><th>判断保留</th><th>仮定内で減少</th><th>横ばい</th></tr></thead>
 <tbody></tbody></table></div>
+<p>※ 判定は年齢不詳者の配分に関する仮定に基づきます。2025年の実境界は未照合のため、増減には境界変更の影響が混じっている可能性があります。</p>
 <p>※ <a target="_blank" rel="noopener noreferrer" href="https://www.city.hamamatsu.shizuoka.jp/kikaku/kuseido/">浜松市の行政区再編</a>（2024年、7区から3区）に伴い、全区のコードが変わりました。旧7区の合計と2025年市域に組み替えた2020年人口はともに790,718人。市全体の統計範囲の整合を確認し、区・小地域の直接比較は対象外としています。</p>
 <p>※ 相模原市は中央区の2020年人口が組替前後で4人異なるため、緑区・南区のみの判定です。<span class="profile-only">5%超過率は両市とも2025年の全区を対象とします。</span></p>
 <div id="evidence">
@@ -81,7 +82,7 @@ details a{color:#075998;text-underline-offset:3px}
 <details>
 <summary>利用規約・データ配布</summary>
 <p><a href="https://www.e-stat.go.jp/terms-of-use" target="_blank" rel="noopener noreferrer">e-Stat 利用規約</a> ・ <a href="https://www.digital.go.jp/resources/open_data/public_data_license_v1.0" target="_blank" rel="noopener noreferrer">公共データ利用規約（第1.0版）</a></p>
-<p id="distribution"><a href="../en/README.md">README（英語）</a> ・ GitHub Releases は公開先の設定後に利用できます。</p>
+<p id="distribution"><a href="../en/README.md">README（英語）</a> ・ <a href="https://github.com/tommDS1111/machi" target="_blank" rel="noopener noreferrer">GitHub リポジトリ</a> ・ <a href="https://github.com/tommDS1111/machi/releases" target="_blank" rel="noopener noreferrer">GitHub Releases（82市配布 Parquet / CSV.gz）</a></p>
 </details>
 </div>
 <p id="message" role="status">集計を読み込んでいます…</p>
@@ -89,6 +90,7 @@ details a{color:#075998;text-underline-offset:3px}
 <h2 id="title"></h2><p id="note"></p>
 <div class="scroll"><table id="areas"><thead><tr><th>地域</th><th id="delta-header">0〜9歳増減（人）</th><th>不詳 2020</th><th>不詳 2025</th><th>臨界割合</th><th>判定</th></tr></thead><tbody></tbody></table></div>
 <p>小地域は両年の不詳人数の合計上位12件。臨界割合は原数値の増減がゼロになり得る最小配分率です。— は算出対象外です。判定は表示の丸め前に整数演算で確定しています。</p>
+<p>※ 判定は年齢不詳者の配分に関する仮定に基づきます。2025年の実境界は未照合のため、増減には境界変更の影響が混じっている可能性があります。</p>
 </div>
 </main>
 <footer>
@@ -108,7 +110,7 @@ const COHORTS=[
   {key:'elderly75',label:'75歳以上',max:100,step:1,def:100,scale:1,hasProfile:false}
 ];
 const BASE_SUMMARY_DESC='順位と年齢不詳率は2025年の市全体の原数値です。5%超過率は、公式補完で0〜9歳への配分が不詳者の5%を超えた小地域の割合です。不詳者と年齢判明者がいて公表範囲が一致する地域を分母とし、スライダーには連動しません。';
-const labels=['増加断定','判断保留','減少断定','横ばい'];
+const labels=['仮定内で増加','判断保留','仮定内で減少','横ばい'];
 const cohortCache=new Map(),detailCache=new Map();
 let cities=[],selected=null,detail=null,cohort=COHORTS[0],cohortIndex=null,loadToken=0;
 async function load(key){
@@ -183,7 +185,7 @@ function repositoryLinks(){
   const project=new URL('../',location.href).pathname.split('/').filter(Boolean)[0]||location.hostname;
   const repo='https://github.com/'+host[1]+'/'+project;
   el('#distribution').replaceChildren(external('README.md',repo+'#readme'),' ・ ',
-    external('GitHub Releases（Parquet / CSV）',repo+'/releases'),
+    external('GitHub Releases（82市配布 Parquet / CSV.gz）',repo+'/releases'),
     ' ・ ',external('収録状況・例外台帳',repo+'/blob/HEAD/manifests/coverage.json'));
 }
 repositoryLinks();
