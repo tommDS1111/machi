@@ -2,12 +2,14 @@
 
 import json
 from collections import Counter
+from fractions import Fraction
 from pathlib import Path
 
 import openpyxl
 import polars as pl
 
 from machi import Machi
+from machi.cohorts import COHORT_BY_POP
 from machi.compare.engine import build_comparison_table
 from machi.compare.provenance import ProvenanceBundle
 from machi.compare.robustness import compute_robustness, compute_sensitivity
@@ -19,6 +21,18 @@ else:
     from select_demo_cities import DATA, URL, asset, select
 
 STATES = ("increase", "indeterminate", "decrease", "unchanged")
+TOP_AREAS = 12
+EXTRA_COHORTS = tuple(
+    COHORT_BY_POP[k] for k in ("pop_0_14", "pop_15_64", "pop_30_44", "pop_65_plus", "pop_75_plus")
+)
+SUM_INDEX = {
+    "pop_0_9": 2,
+    "pop_0_14": 3,
+    "pop_15_64": 4,
+    "pop_30_44": 5,
+    "pop_65_plus": 6,
+    "pop_75_plus": 7,
+}
 
 
 def comparable_wards(before, after):
@@ -59,26 +73,29 @@ def profile(raw, official):
     )
 
 
-def encode(frame):
+def encode(frame, *, metric="child_delta", steps=40, denom=200, limit=None):
     rows = (
-        compute_robustness(frame)
+        compute_robustness(frame, metric=metric)
         .to_polars()
         .with_columns((pl.col("unknown_2020") + pl.col("unknown_2025")).alias("total"))
         .sort(["total", "unit_id"], descending=[True, False])
     )
     ids = rows["unit_id"].to_list()
+    keep = len(ids) if limit is None else min(limit, len(ids))
     counts = []
     states = []
-    for step in range(41):
-        verdict = compute_sensitivity(frame, unknown_share_max=step / 200).to_polars()
+    for step in range(steps + 1):
+        verdict = compute_sensitivity(
+            frame, metric=metric, unknown_share_max=Fraction(step, denom)
+        ).to_polars()
         lookup = dict(verdict.select("unit_id", "scenario_verdict").iter_rows())
         if len(lookup) != len(ids):
             raise ValueError("Duplicate units")
         freq = Counter(lookup.values())
         counts.append([freq[key] for key in STATES])
-        states.append("".join(str(STATES.index(lookup[key])) for key in ids))
+        states.append("".join(str(STATES.index(lookup[key])) for key in ids[:keep]))
     records = []
-    for i, r in enumerate(rows.iter_rows(named=True)):
+    for i, r in enumerate(rows.head(keep).iter_rows(named=True)):
         records.append(
             dict(
                 id=r["unit_id"],
@@ -91,6 +108,44 @@ def encode(frame):
             )
         )
     return counts, records
+
+
+def build_extra_cohorts(city, summary, table, sums):
+    code, name = city["code"], city["name"]
+    frame = (
+        Machi.from_dataframe(table, provenance=ProvenanceBundle(name, 2020, 2025))
+        .compare()
+        .to_polars()
+        if table is not None
+        else None
+    )
+    index_entries = {}
+    detail_entries = {}
+    for cohort in EXTRA_COHORTS:
+        idx = SUM_INDEX[cohort.pop_col]
+        if summary["whole"] is not None:
+            municipal = pl.DataFrame(
+                {
+                    "unit_id": [code],
+                    "municipality": [name],
+                    "area_name": ["全域"],
+                    cohort.delta_col: [sums[1][idx] - sums[0][idx]],
+                    "pop_age_unknown_2020": [sums[0][1]],
+                    "pop_age_unknown_2025": [sums[1][1]],
+                }
+            )
+            whole = encode(municipal, metric=cohort.delta_col, steps=100, denom=100)[1][0]
+        else:
+            whole = None
+        if frame is not None:
+            counts, records = encode(
+                frame, metric=cohort.delta_col, steps=100, denom=100, limit=TOP_AREAS
+            )
+        else:
+            counts, records = None, []
+        index_entries[cohort.prefix] = dict(whole=whole, counts=counts)
+        detail_entries[cohort.prefix] = dict(code=code, cohort=cohort.prefix, areas=records)
+    return index_entries, detail_entries
 
 
 def build_inputs(city, files, totals):
@@ -227,22 +282,58 @@ def main():
     book.close()
     index = dict(city_source=URL.format(sid, 0), states=STATES, cities=[])
     outputs = {}
+    cohort_indexes = {
+        c.prefix: dict(
+            cohort=c.prefix,
+            label=c.label_ja,
+            metric=c.delta_col,
+            max_pct=100,
+            step_pct=1,
+            default_pct=100,
+            states=STATES,
+            cities={},
+        )
+        for c in EXTRA_COHORTS
+    }
+    cohort_outputs = {}
     for city in manifest["cities"]:
         if not city["selected"]:
             continue
         code = city["code"]
         files = {k: asset(sid, 1, sha) for k, (sid, sha) in sources[code[:2]].items()}
-        summary, detail = build(city, files, totals)
-        print(code, city["name"], len(detail["areas"]), summary["profile"], flush=True)
+        summary, detail, table, _, sums = build_inputs(city, files, totals)
         summary["references"] = references(entries[code], sources)
         index["cities"].append(summary)
         outputs[code] = detail
+        extra_idx, extra_det = build_extra_cohorts(city, summary, table, sums)
+        for prefix, entry in extra_idx.items():
+            cohort_indexes[prefix]["cities"][code] = entry
+        for prefix, payload in extra_det.items():
+            cohort_outputs[(prefix, code)] = payload
     outputs["index"] = index
     for key, obj in outputs.items():
         (DATA / f"{key}.json").write_text(
             json.dumps(obj, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n",
             encoding="utf-8",
         )
+    for prefix, obj in cohort_indexes.items():
+        target = DATA / "cohorts" / prefix
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "index.json").write_text(
+            json.dumps(obj, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n",
+            encoding="utf-8",
+        )
+    for (prefix, code), obj in cohort_outputs.items():
+        target = DATA / "cohorts" / prefix / f"{code}.json"
+        target.write_text(
+            json.dumps(obj, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n",
+            encoding="utf-8",
+        )
+    print(
+        f"built {len(index['cities'])} cities, {len(EXTRA_COHORTS) + 1} cohorts "
+        f"({len(cohort_outputs) + len(cohort_indexes)} cohort files)",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

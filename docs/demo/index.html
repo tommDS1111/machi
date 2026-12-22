@@ -37,7 +37,9 @@ button{padding:5px 10px}
 #summary tr:hover{background:#f5fafb}
 footer{background:#142d42;color:white;padding:24px max(5%,calc((100% - 960px)/2));font-size:13px;line-height:1.9}
 a{color:inherit}
-@media(max-width:650px){main{padding:18px 12px}section{padding:12px}td,th{padding:8px 7px;font-size:12px}#areas td:first-child{max-width:125px;white-space:normal}}
+.cohorts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.cohorts button{padding:7px 12px;border-radius:999px;font-size:13px;text-align:center}
+@media(max-width:650px){main{padding:18px 12px}section{padding:12px}.cohorts{gap:6px}.cohorts button{padding:6px 10px;font-size:12px}td,th{padding:8px 7px;font-size:12px}#areas td:first-child{max-width:125px;white-space:normal}}
 #evidence{margin:16px 0;background:white;border:1px solid #d5dfe6;border-radius:12px;font-size:14px}
 details+details{border-top:1px solid #e2e9ee}
 summary{cursor:pointer;color:#006359;font-weight:bold;padding:11px 16px}
@@ -49,21 +51,22 @@ details a{color:#075998;text-underline-offset:3px}
 </style>
 <main>
 <header><strong>machi</strong> 国勢調査　2020 → 2025　/　試験版</header>
-<h1>子ども人口の増減は、どこまで言い切れる？</h1>
-<p>各年の年齢不詳者に占める0〜9歳の割合を、0%から指定した上限まで独立に動かします。どの配分でも増減の方向が変わらない小地域を確認できます。</p>
+<h1 id="headline">子ども人口の増減は、どこまで言い切れる？</h1>
+<p id="lead">各年の年齢不詳者に占める0〜9歳の割合を、0%から指定した上限まで独立に動かします。どの配分でも増減の方向が変わらない小地域を確認できます。</p>
 <section>
+<div id="cohorts" class="cohorts" role="group" aria-label="年齢階級"></div>
 <label for="cap">不詳配分の上限 <output id="value">5%</output></label>
 <input id="cap" type="range" min="0" max="20" step="0.5" value="5">
-<small>0% 〜 20%　｜　0.5ポイント刻み</small>
+<small id="range-note">0% 〜 20%　｜　0.5ポイント刻み（初期値5%）｜　スライダー値は仮定であり確率ではありません。</small>
 </section>
 <h2>政令指定都市 10市の比較</h2>
-<p>順位と年齢不詳率は2025年の市全体の原数値です。5%超過率は、公式補完で0〜9歳への配分が不詳者の5%を超えた小地域の割合です。不詳者と年齢判明者がいて公表範囲が一致する地域を分母とし、スライダーには連動しません。</p>
+<p id="summary-desc">順位と年齢不詳率は2025年の市全体の原数値です。5%超過率は、公式補完で0〜9歳への配分が不詳者の5%を超えた小地域の割合です。不詳者と年齢判明者がいて公表範囲が一致する地域を分母とし、スライダーには連動しません。</p>
 <p>市名を選ぶと、年齢不詳者が多い小地域の内訳が開きます。判定の単位は地域数です。</p>
 <div class="scroll"><table id="summary">
-<thead><tr><th>順位</th><th>都市</th><th>年齢不詳率</th><th>5%超過率</th><th>増加断定</th><th>判断保留</th><th>減少断定</th><th>横ばい</th></tr></thead>
+<thead><tr><th>順位</th><th>都市</th><th>年齢不詳率</th><th class="col-profile">5%超過率</th><th>増加断定</th><th>判断保留</th><th>減少断定</th><th>横ばい</th></tr></thead>
 <tbody></tbody></table></div>
 <p>※ <a target="_blank" rel="noopener noreferrer" href="https://www.city.hamamatsu.shizuoka.jp/kikaku/kuseido/">浜松市の行政区再編</a>（2024年、7区から3区）に伴い、全区のコードが変わりました。旧7区の合計と2025年市域に組み替えた2020年人口はともに790,718人。市全体の統計範囲の整合を確認し、区・小地域の直接比較は対象外としています。</p>
-<p>※ 相模原市は中央区の2020年人口が組替前後で4人異なるため、緑区・南区のみの判定です。5%超過率は両市とも2025年の全区を対象とします。</p>
+<p>※ 相模原市は中央区の2020年人口が組替前後で4人異なるため、緑区・南区のみの判定です。<span class="profile-only">5%超過率は両市とも2025年の全区を対象とします。</span></p>
 <div id="evidence">
 <details>
 <summary>選定根拠</summary>
@@ -84,7 +87,7 @@ details a{color:#075998;text-underline-offset:3px}
 <p id="message" role="status">集計を読み込んでいます…</p>
 <div id="panel" hidden>
 <h2 id="title"></h2><p id="note"></p>
-<div class="scroll"><table id="areas"><thead><tr><th>地域</th><th>0〜9歳増減（人）</th><th>不詳 2020</th><th>不詳 2025</th><th>臨界割合</th><th>判定</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="areas"><thead><tr><th>地域</th><th id="delta-header">0〜9歳増減（人）</th><th>不詳 2020</th><th>不詳 2025</th><th>臨界割合</th><th>判定</th></tr></thead><tbody></tbody></table></div>
 <p>小地域は両年の不詳人数の合計上位12件。臨界割合は原数値の増減がゼロになり得る最小配分率です。— は算出対象外です。判定は表示の丸め前に整数演算で確定しています。</p>
 </div>
 </main>
@@ -96,12 +99,69 @@ details a{color:#075998;text-underline-offset:3px}
 <script>
 const el=s=>document.querySelector(s), fmt=n=>n.toLocaleString('ja-JP');
 const cap=el('#cap'), message=el('#message'), panel=el('#panel');
+const COHORTS=[
+  {key:'child',label:'0〜9歳',max:20,step:0.5,def:5,scale:2,hasProfile:true},
+  {key:'child014',label:'0〜14歳',max:100,step:1,def:100,scale:1,hasProfile:false},
+  {key:'working',label:'15〜64歳',max:100,step:1,def:100,scale:1,hasProfile:false},
+  {key:'adult',label:'30〜44歳',max:100,step:1,def:100,scale:1,hasProfile:false},
+  {key:'elderly',label:'65歳以上',max:100,step:1,def:100,scale:1,hasProfile:false},
+  {key:'elderly75',label:'75歳以上',max:100,step:1,def:100,scale:1,hasProfile:false}
+];
+const BASE_SUMMARY_DESC='順位と年齢不詳率は2025年の市全体の原数値です。5%超過率は、公式補完で0〜9歳への配分が不詳者の5%を超えた小地域の割合です。不詳者と年齢判明者がいて公表範囲が一致する地域を分母とし、スライダーには連動しません。';
 const labels=['増加断定','判断保留','減少断定','横ばい'];
-let cities=[],selected=null,detail=null;
+const cohortCache=new Map(),detailCache=new Map();
+let cities=[],selected=null,detail=null,cohort=COHORTS[0],cohortIndex=null,loadToken=0;
 async function load(key){
   const res=await fetch('data/'+key+'.json');
   if(!res.ok) throw Error(res.status);
   return res.json();
+}
+async function loadCohortIndex(key){
+  if(key==='child')return null;
+  if(cohortCache.has(key))return cohortCache.get(key);
+  const data=await load('cohorts/'+key+'/index');
+  cohortCache.set(key,data);
+  return data;
+}
+async function loadDetail(key,code){
+  const cacheKey=key+':'+code;
+  if(detailCache.has(cacheKey))return detailCache.get(cacheKey);
+  const path=key==='child'?code:'cohorts/'+key+'/'+code;
+  const data=await load(path);
+  detailCache.set(cacheKey,data);
+  return data;
+}
+function cityCohortData(city){
+  return cohort.key==='child'?{counts:city.counts,whole:city.whole}:cohortIndex&&cohortIndex.cities[city.code];
+}
+function syncCohortUI(){
+  el('#cohorts').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.key===cohort.key));
+  el('#headline').textContent=(cohort.key==='child'?'子ども':cohort.label)+'人口の増減は、どこまで言い切れる？';
+  el('#lead').textContent='各年の年齢不詳者に占める'+cohort.label+'の割合を、0%から指定した上限まで独立に動かします。どの配分でも増減の方向が変わらない小地域を確認できます。';
+  el('#range-note').textContent=cohort.hasProfile
+    ?'0% 〜 20%　｜　0.5ポイント刻み（初期値5%）｜　スライダー値は仮定であり確率ではありません。'
+    :'0% 〜 100%　｜　1ポイント刻み（初期値100%は保守的な最大範囲）｜　スライダー値は仮定であり確率ではありません。';
+  el('#summary-desc').textContent=cohort.hasProfile?BASE_SUMMARY_DESC:'順位と年齢不詳率は2025年の市全体の原数値です。';
+  el('#delta-header').textContent=cohort.label+'増減（人）';
+  document.querySelectorAll('.col-profile,.profile-only').forEach(node=>{node.hidden=!cohort.hasProfile});
+}
+function resetSlider(){
+  cap.min='0';
+  cap.max=String(cohort.max);
+  cap.step=String(cohort.step);
+  cap.value=String(cohort.def);
+}
+function initCohortButtons(){
+  const box=el('#cohorts');
+  for(const item of COHORTS){
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.dataset.key=item.key;
+    btn.textContent=item.label;
+    btn.setAttribute('aria-pressed',item===cohort);
+    btn.onclick=()=>selectCohort(item);
+    box.append(btn);
+  }
 }
 function add(row,text,css=''){
   const cell=row.insertCell();
@@ -142,7 +202,40 @@ function showSources(city){
     list.append(row);
   }
 }
+async function selectCohort(next){
+  if(next===cohort)return;
+  const token=++loadToken;
+  cohort=next;
+  resetSlider();
+  syncCohortUI();
+  detail=null;
+  panel.hidden=true;
+  if(next.key!=='child'&&!cohortCache.has(next.key)){
+    cohortIndex=null;
+    message.textContent=next.label+'を読み込んでいます…';
+    render();
+  }
+  try{
+    const idx=await loadCohortIndex(next.key);
+    if(token!==loadToken)return;
+    cohortIndex=idx;
+    if(selected){
+      message.textContent=selected.name+'（'+next.label+'）を読み込んでいます…';
+      render();
+      const data=await loadDetail(next.key,selected.code);
+      if(token!==loadToken)return;
+      detail=data;
+      panel.hidden=false;
+    }
+    message.textContent='';
+    render();
+  }catch{
+    if(token!==loadToken)return;
+    message.textContent=next.label+'の読み込みに失敗しました。年齢階級を選び直してください。';
+  }
+}
 async function choose(city){
+  const token=++loadToken;
   showSources(city);
   selected=city;
   detail=null;
@@ -150,19 +243,19 @@ async function choose(city){
   message.textContent=city.name+'を読み込んでいます…';
   render();
   try{
-    const data=await load(city.code);
-    if(selected!==city)return;
+    const data=await loadDetail(cohort.key,city.code);
+    if(token!==loadToken||selected!==city)return;
     detail=data;
     message.textContent='';
     panel.hidden=false;
     render();
     if(!el('#source-title').parentElement.open)panel.scrollIntoView({block:'nearest'});
   }catch{
-    if(selected===city)message.textContent='読み込みに失敗しました。市名を選び直してください。';
+    if(token===loadToken&&selected===city)message.textContent='読み込みに失敗しました。市名を選び直してください。';
   }
 }
 function render(){
-  const step=cap.valueAsNumber*2;
+  const step=Math.round(cap.valueAsNumber*cohort.scale);
   el('#value').textContent=cap.value+'%';
   const body=el('#summary tbody');
   cities.forEach((c,i)=>{
@@ -171,26 +264,35 @@ function render(){
       row=body.insertRow();
       add(row,c.rank);
       const btn=document.createElement('button');
+      btn.type='button';
       btn.textContent=c.name+(c.reorganized||c.excluded.length?' ※':'');
       btn.onclick=()=>choose(c);
       add(row,'').append(btn);
       add(row,c.rate_pct.toFixed(3)+'%');
-      add(row,c.profile.pct.toFixed(2)+'%');
+      add(row,c.profile.pct.toFixed(2)+'%','col-profile');
       if(c.counts)labels.forEach((_,j)=>add(row,'','s'+j));
       else add(row,'比較対象外（区再編）').colSpan=4;
     }
+    row.cells[3].hidden=!cohort.hasProfile;
     row.querySelector('button').setAttribute('aria-pressed',selected===c);
-    if(c.counts)c.counts[step].forEach((n,j)=>row.cells[4+j].textContent=fmt(n));
+    if(c.counts){
+      const cd=cityCohortData(c);
+      labels.forEach((_,j)=>{row.cells[4+j].textContent=cd&&cd.counts?fmt(cd.counts[step][j]):'…'});
+    }
   });
   if(!detail)return;
-  const c=selected,p=c.profile;
-  el('#title').textContent=c.name+'　'+(c.reorganized?'市全体のみ':'小地域の内訳');
-  el('#note').textContent='公式補完5%超過 '+fmt(p.count)+' / '+fmt(p.total)+' 地域。'+
-    (c.reorganized?'区再編で全区のコードが変更されたため小地域は比較対象外。':
-    c.excluded.length?c.excluded.join('、')+'は組替人口差により比較対象外。':'');
+  const c=selected,p=c.profile,cd=cityCohortData(c);
+  if(!cd)return;
+  el('#title').textContent=c.name+(cohort.key==='child'?'':'（'+cohort.label+'）')+'　'+(c.reorganized?'市全体のみ':'小地域の内訳');
+  const noteParts=[];
+  if(cohort.hasProfile)noteParts.push('公式補完5%超過 '+fmt(p.count)+' / '+fmt(p.total)+' 地域。');
+  if(c.reorganized)noteParts.push('区再編で全区のコードが変更されたため小地域は比較対象外。');
+  else if(c.excluded.length)noteParts.push(c.excluded.join('、')+'は組替人口差により比較対象外。');
+  el('#note').textContent=noteParts.join('');
+  el('#note').hidden=!noteParts.length;
   const areas=el('#areas tbody');
   areas.replaceChildren();
-  for(const a of [c.whole,...detail.areas.slice(0,12)].filter(Boolean)){
+  for(const a of [cd.whole,...detail.areas.slice(0,12)].filter(Boolean)){
     const row=areas.insertRow(),state=a.states[step];
     add(row,a.name);add(row,(a.raw_delta>0?'+':'')+fmt(a.raw_delta));
     add(row,fmt(a.unknown_2020));add(row,fmt(a.unknown_2025));
@@ -198,6 +300,9 @@ function render(){
     add(row,labels[state],'s'+state);
   }
 }
+initCohortButtons();
+syncCohortUI();
+resetSlider();
 cap.oninput=render;
 load('index').then(d=>{cities=d.cities;message.textContent='';render()})
 .catch(()=>message.textContent='集計を読み込めません。GitHub Pages またはローカルHTTPサーバーから開いてください。');
