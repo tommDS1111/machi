@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import copy
+import csv
 import hashlib
 import io
 import json
@@ -247,6 +248,34 @@ def _load_city_totals(pins: dict[str, Any]) -> dict[str, tuple[int, int]]:
         book.close()
 
 
+def _csv_non_level1_keys(csv_path: Path, unit_codes: tuple[str, ...]) -> set[str]:
+    """Return all non-level-1 raw keys (city_code_area_code) for 総数 rows in unit_codes."""
+    target_set = set(unit_codes)
+    keys: set[str] = set()
+    with csv_path.open(encoding="cp932", newline="") as f:
+        reader = csv.reader(f)
+        header: list[str] | None = None
+        col_sex = col_city = col_area = col_lvl = -1
+        for row in reader:
+            if header is None:
+                if "市区町村コード" in row and "男女" in row and "地域階層レベル" in row:
+                    header = [col.strip() for col in row]
+                    col_sex = header.index("男女")
+                    col_city = header.index("市区町村コード")
+                    col_area = header.index("町丁字コード")
+                    col_lvl = header.index("地域階層レベル")
+                continue
+            if len(row) <= max(col_sex, col_city, col_area, col_lvl):
+                continue
+            if row[col_sex].strip() != "総数":
+                continue
+            cc = row[col_city].strip().zfill(5)
+            lvl = row[col_lvl].strip()
+            if cc in target_set and lvl != "1":
+                keys.add(f"{cc}_{row[col_area].strip()}")
+    return keys
+
+
 def _verify_official_imputed_table(
     name: str,
     code: str,
@@ -255,9 +284,19 @@ def _verify_official_imputed_table(
     off_areas: pl.DataFrame,
     off_totals: pl.DataFrame,
     log_lines: list[str],
+    *,
+    raw_all_keys: set[str] | None = None,
+    off_all_keys: set[str] | None = None,
 ) -> tuple[int, int]:
     """Validate official CANCEIS imputed Table 3 while allowing consistent residual unknowns."""
-    if set(raw_areas["raw_key"]) != set(off_areas["raw_key"]):
+    raw_leaf_keys = set(raw_areas["raw_key"])
+    off_leaf_keys = set(off_areas["raw_key"])
+    leaf_diffs = 0
+    if raw_all_keys is not None and off_all_keys is not None:
+        if raw_all_keys != off_all_keys:
+            raise ValueError(f"{name} ({code}): official imputed all-row raw_key set mismatch")
+        leaf_diffs = len(raw_leaf_keys ^ off_leaf_keys)
+    elif raw_leaf_keys != off_leaf_keys:
         raise ValueError(f"{name} ({code}): official imputed raw_key set mismatch")
 
     raw_t = raw_totals.sort("city_code")
@@ -340,9 +379,10 @@ def _verify_official_imputed_table(
     raw_unknown_total = int(raw_t["pop_age_unknown"].sum() or 0)
     residual_unknown = int(off_t["pop_age_unknown"].sum() or 0)
     residual_areas = off_ns.filter(pl.col("pop_age_unknown") > 0).height
+    extra = f" leaf_diffs={leaf_diffs}" if leaf_diffs else ""
     log_lines.append(
         f"[official] {name} ({code}): raw_unknown={raw_unknown_total} "
-        f"residual_unknown={residual_unknown} residual_areas={residual_areas}"
+        f"residual_unknown={residual_unknown} residual_areas={residual_areas}{extra}"
     )
     return residual_unknown, residual_areas
 
@@ -487,7 +527,15 @@ def _verify_municipality(
         files["official"], 2025, city_codes=ward_codes, official=True
     )
     _verify_official_imputed_table(
-        name, code, ages[1], ward_totals_2025, off_areas, off_totals, log_lines
+        name,
+        code,
+        ages[1],
+        ward_totals_2025,
+        off_areas,
+        off_totals,
+        log_lines,
+        raw_all_keys=_csv_non_level1_keys(files["age2025"], ward_codes),
+        off_all_keys=_csv_non_level1_keys(files["official"], ward_codes),
     )
 
     if exception_note:

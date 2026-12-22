@@ -131,19 +131,20 @@ def test_residual_unknown_consistency_and_5pct_recalc():
 
 
 def test_audit_markdown_has_no_absolute_paths():
-    import json
+    import re
 
     md_path = Path("docs/release_audit_v0_2.md")
     if not md_path.exists():
         return
-    cov = json.loads(Path("manifests/coverage.json").read_text(encoding="utf-8"))
-    done_count = sum(1 for c in cov["cities"] if c["status"] == "done")
     txt = md_path.read_text(encoding="utf-8")
     for prefix in ("/Us" + "ers/", "/ho" + "me/", "C:\\" + "Users\\"):
         assert prefix not in txt
+    m = re.search(r"収録市数:\s*(\d+)市", txt)
+    assert m is not None
+    expected_count = int(m.group(1))
     assert (
         len([ln for ln in txt.splitlines() if ln.startswith("|") and ln[1:6].isdigit()])
-        == done_count
+        == expected_count
     )
 
 

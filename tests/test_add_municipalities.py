@@ -661,3 +661,92 @@ def test_core_city_2020_mismatch_stops(monkeypatch):
             {"01202": (105, 110)},
             [],
         )
+
+
+def test_official_imputed_allows_suppression_granularity_diff_with_same_all_keys():
+    raw_areas = _make_age_df(
+        raw_key="05201_1240",
+        hierarchy_level=3,
+        suppression_flag="合算地域あり",
+        pop_total=54,
+        pop_age_unknown=1,
+        pop_0_9=3,
+    )
+    raw_totals = _make_age_df(
+        city_code="05201",
+        raw_key="05201_-",
+        hierarchy_level=1,
+        pop_total=54,
+        pop_age_unknown=1,
+        pop_0_9=3,
+    )
+    off_areas = pl.concat(
+        [
+            _make_age_df(
+                city_code="99101",
+                raw_key="05201_124003",
+                hierarchy_level=4,
+                suppression_flag="合算地域あり",
+                pop_total=17,
+                pop_age_unknown=0,
+                pop_0_9=1,
+            ),
+            _make_age_df(
+                city_code="99101",
+                raw_key="05201_124004",
+                hierarchy_level=4,
+                suppression_flag="合算地域あり",
+                pop_total=37,
+                pop_age_unknown=0,
+                pop_0_9=2,
+            ),
+        ]
+    )
+    off_totals = _make_age_df(
+        city_code="05201",
+        raw_key="05201_-",
+        hierarchy_level=1,
+        pop_total=54,
+        pop_age_unknown=0,
+        pop_0_9=3,
+    )
+    raw_areas = raw_areas.with_columns(pl.lit("05201").alias("city_code"))
+    off_areas = off_areas.with_columns(pl.lit("05201").alias("city_code"))
+    all_keys = {"05201_1240", "05201_124003", "05201_124004"}
+    logs: list[str] = []
+    res_u, res_a = cli._verify_official_imputed_table(
+        "秋田市",
+        "05201",
+        raw_areas,
+        raw_totals,
+        off_areas,
+        off_totals,
+        logs,
+        raw_all_keys=all_keys,
+        off_all_keys=all_keys,
+    )
+    assert (res_u, res_a) == (0, 0)
+    assert "leaf_diffs=3" in logs[0]
+
+
+def test_official_imputed_rejects_all_row_key_mismatch():
+    raw_areas = _make_age_df(pop_total=100, pop_age_unknown=10, pop_0_9=5)
+    raw_totals = _make_age_df(
+        raw_key="99101_-", hierarchy_level=1, pop_total=100, pop_age_unknown=10, pop_0_9=5
+    )
+    off_areas = _make_age_df(pop_total=100, pop_age_unknown=0, pop_0_9=6)
+    off_totals = _make_age_df(
+        raw_key="99101_-", hierarchy_level=1, pop_total=100, pop_age_unknown=0, pop_0_9=6
+    )
+    with pytest.raises(ValueError, match="all-row raw_key set mismatch"):
+        cli._verify_official_imputed_table(
+            "例市",
+            "99100",
+            raw_areas,
+            raw_totals,
+            off_areas,
+            off_totals,
+            [],
+            raw_all_keys={"99101_0001"},
+            off_all_keys={"99101_0002"},
+        )
