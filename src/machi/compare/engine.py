@@ -16,6 +16,7 @@ from typing import Any
 
 import polars as pl
 
+from machi.cohorts import AGE_COHORTS
 from machi.compare.provenance import ProvenanceBundle
 from machi.config import BoundaryPolicy, SensitivityPolicy
 from machi.normalize.boundary import evaluate_boundary_pair
@@ -45,10 +46,7 @@ AGE_SUM_COLS: tuple[str, ...] = (
     "pop_95_99",
     "pop_100_plus",
     "pop_age_unknown",
-    "pop_0_9",
-    "pop_0_14",
-    "pop_30_44",
-    "pop_65_plus",
+    *(c.pop_col for c in AGE_COHORTS),
     "pop_known_age",
 )
 
@@ -369,15 +367,21 @@ def build_comparison_table(
             .otherwise(pl.lit(None, dtype=pl.Float64))
         )
 
+    active_cohorts = [
+        c
+        for c in AGE_COHORTS
+        if f"{c.pop_col}_2020" in merged.columns and f"{c.pop_col}_2025" in merged.columns
+    ]
+
     merged = merged.with_columns(
         # Population deltas
         (pl.col("pop_total_2025") - pl.col("pop_total_2020")).cast(pl.Int64).alias("pop_delta"),
-        (pl.col("pop_0_9_2025") - pl.col("pop_0_9_2020")).cast(pl.Int64).alias("child_delta"),
-        (pl.col("pop_0_14_2025") - pl.col("pop_0_14_2020")).cast(pl.Int64).alias("child014_delta"),
-        (pl.col("pop_30_44_2025") - pl.col("pop_30_44_2020")).cast(pl.Int64).alias("adult_delta"),
-        (pl.col("pop_65_plus_2025") - pl.col("pop_65_plus_2020"))
-        .cast(pl.Int64)
-        .alias("elderly_delta"),
+        *[
+            (pl.col(f"{c.pop_col}_2025") - pl.col(f"{c.pop_col}_2020"))
+            .cast(pl.Int64)
+            .alias(c.delta_col)
+            for c in active_cohorts
+        ],
         (pl.col("pop_age_unknown_2025") - pl.col("pop_age_unknown_2020"))
         .cast(pl.Int64)
         .alias("age_unknown_delta"),
@@ -412,65 +416,45 @@ def build_comparison_table(
         ),
     )
 
+    cohort_sensitivity_exprs: list[pl.Expr] = []
+    for c in active_cohorts:
+        cohort_sensitivity_exprs.extend(
+            _sensitivity_exprs(
+                c.prefix,
+                f"{c.pop_col}_2020",
+                f"{c.pop_col}_2025",
+                "pop_age_unknown_2020",
+                "pop_age_unknown_2025",
+                spol,
+            )
+        )
+
     merged = merged.with_columns(
         safe_rate(pl.col("pop_delta"), pl.col("pop_total_2020")).alias("pop_growth_rate"),
-        safe_rate(pl.col("child_delta"), pl.col("pop_0_9_2020")).alias("child_growth_rate"),
-        safe_rate(pl.col("child014_delta"), pl.col("pop_0_14_2020")).alias("child014_growth_rate"),
-        safe_rate(pl.col("adult_delta"), pl.col("pop_30_44_2020")).alias("adult_growth_rate"),
-        safe_rate(pl.col("elderly_delta"), pl.col("pop_65_plus_2020")).alias("elderly_growth_rate"),
+        *[
+            safe_rate(pl.col(c.delta_col), pl.col(f"{c.pop_col}_2020")).alias(c.growth_rate_col)
+            for c in active_cohorts
+        ],
         ((pl.col("elderly_rate_2025") - pl.col("elderly_rate_2020")) * 100.0).alias(
             "elderly_rate_pt"
         ),
         ((pl.col("child_rate_2025") - pl.col("child_rate_2020")) * 100.0).alias("child_rate_pt"),
         # Age-unknown sensitivity analysis (deterministic bounds, NOT confidence intervals)
-        *_sensitivity_exprs(
-            "child",
-            "pop_0_9_2020",
-            "pop_0_9_2025",
-            "pop_age_unknown_2020",
-            "pop_age_unknown_2025",
-            spol,
-        ),
-        *_sensitivity_exprs(
-            "child014",
-            "pop_0_14_2020",
-            "pop_0_14_2025",
-            "pop_age_unknown_2020",
-            "pop_age_unknown_2025",
-            spol,
-        ),
-        *_sensitivity_exprs(
-            "adult",
-            "pop_30_44_2020",
-            "pop_30_44_2025",
-            "pop_age_unknown_2020",
-            "pop_age_unknown_2025",
-            spol,
-        ),
-        *_sensitivity_exprs(
-            "elderly",
-            "pop_65_plus_2020",
-            "pop_65_plus_2025",
-            "pop_age_unknown_2020",
-            "pop_age_unknown_2025",
-            spol,
-        ),
+        *cohort_sensitivity_exprs,
     )
 
     # Local proportional allocation at harmonized level only.
-    for prefix, band in [
-        ("child", "pop_0_9"),
-        ("child014", "pop_0_14"),
-        ("adult", "pop_30_44"),
-        ("elderly", "pop_65_plus"),
-    ]:
+    for cohort in active_cohorts:
+        prefix, band = cohort.prefix, cohort.pop_col
         estimates = []
         for year in (2020, 2025):
             known = pl.col(f"pop_known_age_{year}")
             total = pl.col(f"pop_total_{year}")
             value = pl.col(f"{band}_{year}")
             estimates.append(
-                pl.when(total == 0)
+                pl.when(value.is_null())
+                .then(pl.lit(None, dtype=pl.Float64))
+                .when(total == 0)
                 .then(0.0)
                 .when(known > 0)
                 .then(value.cast(pl.Float64) * total / known)
@@ -531,6 +515,13 @@ def build_comparison_table(
         "child014_delta_min",
         "child014_delta_max",
         "child014_verdict",
+        "pop_15_64_2020",
+        "pop_15_64_2025",
+        "working_delta",
+        "working_growth_rate",
+        "working_delta_min",
+        "working_delta_max",
+        "working_verdict",
         "pop_30_44_2020",
         "pop_30_44_2025",
         "adult_delta",
@@ -545,6 +536,13 @@ def build_comparison_table(
         "elderly_delta_min",
         "elderly_delta_max",
         "elderly_verdict",
+        "pop_75_plus_2020",
+        "pop_75_plus_2025",
+        "elderly75_delta",
+        "elderly75_growth_rate",
+        "elderly75_delta_min",
+        "elderly75_delta_max",
+        "elderly75_verdict",
         "elderly_rate_2020",
         "elderly_rate_2025",
         "elderly_rate_pt",

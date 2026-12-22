@@ -13,7 +13,6 @@ import pyarrow.compute as pc
 
 from machi.compare.provenance import ProvenanceBundle
 from machi.compare.robustness import (
-    DEFAULT_SHARES,
     AnalysisTable,
     compute_robustness,
     compute_sensitivity,
@@ -39,9 +38,45 @@ FILTER_ALIASES: dict[str, tuple[str, str, str]] = {
         "0〜9歳 変化率の下限（エイリアス: child_growth_rate_min）",
     ),
     "child014_delta_min": ("child014_delta", ">=", "0〜14歳 実人数差の下限（人）"),
+    "child014_delta_max": ("child014_delta", "<=", "0〜14歳 実人数差の上限（人）"),
     "child014_growth_rate_min": ("child014_growth_rate", ">=", "0〜14歳 変化率の下限（比率）"),
+    "child014_verdict": (
+        "child014_verdict",
+        "==",
+        "0〜14歳 年齢不詳感度判定（increase/decrease/unchanged/indeterminate）",
+    ),
+    "working_delta_min": ("working_delta", ">=", "15〜64歳 実人数差の下限（人）"),
+    "working_delta_max": ("working_delta", "<=", "15〜64歳 実人数差の上限（人）"),
+    "working_growth_rate_min": ("working_growth_rate", ">=", "15〜64歳 変化率の下限（比率）"),
+    "working_verdict": (
+        "working_verdict",
+        "==",
+        "15〜64歳 年齢不詳感度判定（increase/decrease/unchanged/indeterminate）",
+    ),
     "adult_delta_min": ("adult_delta", ">=", "30〜44歳 実人数差の下限（人）"),
+    "adult_delta_max": ("adult_delta", "<=", "30〜44歳 実人数差の上限（人）"),
     "adult_growth_rate_min": ("adult_growth_rate", ">=", "30〜44歳 変化率の下限（比率）"),
+    "adult_verdict": (
+        "adult_verdict",
+        "==",
+        "30〜44歳 年齢不詳感度判定（increase/decrease/unchanged/indeterminate）",
+    ),
+    "elderly_delta_min": ("elderly_delta", ">=", "65歳以上 実人数差の下限（人）"),
+    "elderly_delta_max": ("elderly_delta", "<=", "65歳以上 実人数差の上限（人）"),
+    "elderly_growth_rate_min": ("elderly_growth_rate", ">=", "65歳以上 変化率の下限（比率）"),
+    "elderly_verdict": (
+        "elderly_verdict",
+        "==",
+        "65歳以上 年齢不詳感度判定（increase/decrease/unchanged/indeterminate）",
+    ),
+    "elderly75_delta_min": ("elderly75_delta", ">=", "75歳以上 実人数差の下限（人）"),
+    "elderly75_delta_max": ("elderly75_delta", "<=", "75歳以上 実人数差の上限（人）"),
+    "elderly75_growth_rate_min": ("elderly75_growth_rate", ">=", "75歳以上 変化率の下限（比率）"),
+    "elderly75_verdict": (
+        "elderly75_verdict",
+        "==",
+        "75歳以上 年齢不詳感度判定（increase/decrease/unchanged/indeterminate）",
+    ),
     "elderly_rate_min": (
         "elderly_rate_2020",
         ">=",
@@ -442,7 +477,7 @@ class ComparisonResult:
         self,
         *,
         metric: str = "child_delta",
-        unknown_share_max: float = 0.05,
+        unknown_share_max: float | None = None,
         unknown_share_min: float = 0.0,
     ) -> AnalysisTable:
         """Evaluate scenario bounds assuming unknown shares lie in [min, max]."""
@@ -458,7 +493,7 @@ class ComparisonResult:
         self,
         *,
         metric: str = "child_delta",
-        shares: tuple[float, ...] | list[float] = DEFAULT_SHARES,
+        shares: tuple[float, ...] | list[float] | None = None,
         municipality: str | None = None,
         prefecture: str | None = None,
         city_code: str | None = None,

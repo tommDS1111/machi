@@ -26,54 +26,32 @@ from typing import Any
 import numpy as np
 import polars as pl
 
+from machi.cohorts import (
+    AGE_COHORTS,
+    CHILD_DEFAULT_SHARES,
+    COHORT_ALIASES,
+    COHORT_BY_DELTA,
+)
 from machi.compare.provenance import ProvenanceBundle
 from machi.regions import DEFAULT_REGION_MASTER
 
 INT64_MAX = np.iinfo(np.int64).max
 
 METRIC_SPECS: dict[str, tuple[str, str, str, str, str, str]] = {
-    "child_delta": (
-        "child_delta",
-        "child_estimated_delta",
-        "child_delta_min",
-        "child_delta_max",
-        "child_verdict",
-        "0〜9歳",
-    ),
-    "child014_delta": (
-        "child014_delta",
-        "child014_estimated_delta",
-        "child014_delta_min",
-        "child014_delta_max",
-        "child014_verdict",
-        "0〜14歳",
-    ),
-    "adult_delta": (
-        "adult_delta",
-        "adult_estimated_delta",
-        "adult_delta_min",
-        "adult_delta_max",
-        "adult_verdict",
-        "30〜44歳",
-    ),
-    "elderly_delta": (
-        "elderly_delta",
-        "elderly_estimated_delta",
-        "elderly_delta_min",
-        "elderly_delta_max",
-        "elderly_verdict",
-        "65歳以上",
-    ),
+    c.delta_col: (
+        c.delta_col,
+        c.estimated_col,
+        c.delta_min_col,
+        c.delta_max_col,
+        c.verdict_col,
+        c.label_ja,
+    )
+    for c in AGE_COHORTS
 }
 
-METRIC_ALIASES: dict[str, str] = {
-    "child": "child_delta",
-    "child014": "child014_delta",
-    "adult": "adult_delta",
-    "elderly": "elderly_delta",
-}
+METRIC_ALIASES: dict[str, str] = {k: v for k, v in COHORT_ALIASES.items() if k != v}
 
-DEFAULT_SHARES: tuple[float, ...] = (0.0, 0.01, 0.03, 0.05, 0.10, 0.20, 1.00)
+DEFAULT_SHARES: tuple[float, ...] = CHILD_DEFAULT_SHARES
 
 META_COLS: tuple[str, ...] = (
     "unit_id",
@@ -496,7 +474,10 @@ def compute_robustness(
         metric=canonical,
         default_sort="raw_delta",
         default_descending=True,
-        metadata={"metric_label": jp_label},
+        metadata={
+            "metric_label": jp_label,
+            "analysis_scope": "independent_single_cohort",
+        },
         provenance=provenance,
     )
 
@@ -505,7 +486,7 @@ def compute_sensitivity(
     df: pl.DataFrame,
     *,
     metric: str = "child_delta",
-    unknown_share_max: float = 0.05,
+    unknown_share_max: float | None = None,
     unknown_share_min: float = 0.0,
     provenance: ProvenanceBundle | None = None,
     imputation_context: str | None = None,
@@ -516,10 +497,21 @@ def compute_sensitivity(
     Scales only scalar bounds once (`Fraction(str(val))` -> common denominator `D`) and
     executes vectorized Polars `int64` arithmetic with automatic overflow fallback.
     """
-    n_min, n_max, denom = _validate_and_rationalize_shares(unknown_share_min, unknown_share_max)
     canonical, (raw_col, est_col, _min_col, _max_col, verdict_col, jp_label) = resolve_metric(
         metric
     )
+    cohort = COHORT_BY_DELTA[canonical]
+    if unknown_share_max is None:
+        if cohort.default_sensitivity_share_max is not None:
+            effective_share_max = cohort.default_sensitivity_share_max
+            share_source = "child_0_9_default"
+        else:
+            effective_share_max = 1.0
+            share_source = "conservative_unbounded_default"
+    else:
+        effective_share_max = unknown_share_max
+        share_source = "user_specified"
+    n_min, n_max, denom = _validate_and_rationalize_shares(unknown_share_min, effective_share_max)
 
     required = [raw_col, "pop_age_unknown_2020", "pop_age_unknown_2025"]
     missing_cols = [c for c in required if c not in df.columns]
@@ -627,6 +619,8 @@ def compute_sensitivity(
         "unknown_share_min": float(Fraction(n_min, denom)),
         "unknown_share_max": float(Fraction(n_max, denom)),
         "exact_rational_denominator": denom,
+        "share_assumption_source": share_source,
+        "analysis_scope": "independent_single_cohort",
     }
     if imputation_context:
         meta["imputation_context"] = imputation_context
@@ -646,7 +640,7 @@ def compute_sensitivity_curve(
     df: pl.DataFrame,
     *,
     metric: str = "child_delta",
-    shares: tuple[float, ...] | list[float] = DEFAULT_SHARES,
+    shares: tuple[float, ...] | list[float] | None = None,
     municipality: str | None = None,
     prefecture: str | None = None,
     city_code: str | None = None,
@@ -658,7 +652,12 @@ def compute_sensitivity_curve(
     via `DEFAULT_REGION_MASTER`. Returns `indeterminate_rate_pct=None` and emits a
     UserWarning when 0 rows match instead of reporting a misleading 0.0%.
     """
-    if not shares:
+    canonical, (raw_col, _, min_col, _, _, _) = resolve_metric(metric)
+    cohort = COHORT_BY_DELTA[canonical]
+    effective_shares: tuple[float, ...] | list[float] = (
+        cohort.default_curve_shares if shares is None else shares
+    )
+    if not effective_shares:
         raise ValueError("shares は1件以上指定してください")
 
     sub = df
@@ -705,7 +704,7 @@ def compute_sensitivity_curve(
             cons_top_ids = set(cons_ref.head(top_n)["unit_id"].to_list())
 
     rows: list[dict[str, Any]] = []
-    for sh in shares:
+    for sh in effective_shares:
         _validate_and_rationalize_shares(0.0, sh)
         sf = compute_sensitivity(sub, metric=canonical, unknown_share_max=sh).frame
         n_total = len(sf)

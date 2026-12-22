@@ -14,10 +14,14 @@ Handles real-world e-Stat quirks discovered in Phase 0:
 from __future__ import annotations
 
 import io
+import operator
 from dataclasses import dataclass
+from functools import reduce
 from pathlib import Path
 
 import polars as pl
+
+from machi.cohorts import AGE_COHORTS
 
 AGE_BAND_MAP: dict[str, str] = {
     "総数": "pop_total",
@@ -315,25 +319,23 @@ def parse_age_table(
     parsed = df.select(meta_cols + stat_exprs)
 
     # Derived canonical age cohorts (null preserved when suppressed).
-    parsed = parsed.with_columns(
-        (pl.col("pop_0_4") + pl.col("pop_5_9")).alias("pop_0_9"),
-        (pl.col("pop_0_4") + pl.col("pop_5_9") + pl.col("pop_10_14")).alias("pop_0_14"),
-        (pl.col("pop_30_34") + pl.col("pop_35_39") + pl.col("pop_40_44")).alias("pop_30_44"),
-        pl.when(pl.col("pop_65_plus_reported").is_not_null())
-        .then(pl.col("pop_65_plus_reported"))
-        .otherwise(
-            pl.col("pop_65_69")
-            + pl.col("pop_70_74")
-            + pl.col("pop_75_79")
-            + pl.col("pop_80_84")
-            + pl.col("pop_85_89")
-            + pl.col("pop_90_94")
-            + pl.col("pop_95_99")
-            + pl.col("pop_100_plus")
-        )
-        .alias("pop_65_plus"),
-        (pl.col("pop_total") - pl.col("pop_age_unknown")).alias("pop_known_age"),
-    )
+    def _sum_bands_strict(band_cols: tuple[str, ...]) -> pl.Expr:
+        return reduce(operator.add, (pl.col(b) for b in band_cols))
+
+    cohort_exprs: list[pl.Expr] = []
+    for cohort in AGE_COHORTS:
+        band_sum = _sum_bands_strict(cohort.bands)
+        if cohort.reported_col is None:
+            expr = band_sum
+        else:
+            expr = (
+                pl.when(band_sum.is_not_null())
+                .then(band_sum)
+                .otherwise(pl.col(cohort.reported_col))
+            )
+        cohort_exprs.append(expr.cast(pl.Int64).alias(cohort.pop_col))
+    cohort_exprs.append((pl.col("pop_total") - pl.col("pop_age_unknown")).alias("pop_known_age"))
+    parsed = parsed.with_columns(cohort_exprs)
 
     with_atomic = _select_atomic_rows(parsed)
     bands = list(AGE_BAND_MAP.values())[1:22]
@@ -341,15 +343,23 @@ def parse_age_table(
         valid = with_atomic.filter(pl.col("is_atomic") | (pl.col("hierarchy_level") == 1)).filter(
             pl.col("suppression_flag") != "秘匿地域"
         )
-        if valid.filter(
-            pl.any_horizontal(
-                pl.col(bands + ["pop_age_unknown", "pop_total", "pop_65_plus"]).is_null()
-                | (pl.col(bands + ["pop_age_unknown", "pop_total", "pop_65_plus"]) < 0)
-            )
+        derived_cols = [c.pop_col for c in AGE_COHORTS]
+        check_cols = bands + ["pop_age_unknown", "pop_total", *derived_cols]
+        invalid = (
+            pl.any_horizontal(pl.col(check_cols).is_null() | (pl.col(check_cols) < 0))
             | (pl.sum_horizontal(bands) != pl.col("pop_known_age"))
-            | (pl.sum_horizontal(bands[13:]) != pl.col("pop_65_plus"))
-            | (pl.col("pop_0_14") != pl.col("pop_0_14_reported"))
-        ).height:
+            | (
+                (pl.col("pop_0_14") + pl.col("pop_15_64") + pl.col("pop_65_plus"))
+                != pl.col("pop_known_age")
+            )
+            | (pl.col("pop_0_9") > pl.col("pop_0_14"))
+            | (pl.col("pop_75_plus") > pl.col("pop_65_plus"))
+            | (pl.col("pop_30_44") > pl.col("pop_15_64"))
+        )
+        for cohort in AGE_COHORTS:
+            if cohort.reported_col and cohort.reported_jp in raw.columns:
+                invalid = invalid | (pl.col(cohort.pop_col) != pl.col(cohort.reported_col))
+        if valid.filter(invalid).height:
             raise ValueError("年齢階級・不詳と総数・再掲が不整合です")
     city_totals = with_atomic.filter(pl.col("hierarchy_level") == 1)
     atomic_df = with_atomic.filter(pl.col("is_atomic"))
