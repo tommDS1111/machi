@@ -9,6 +9,7 @@ from scripts import audit_release as audit
 
 
 def _make_row(city_code: str, unit_id: str, pop_2025: int = 110) -> dict:
+    diff = pop_2025 - 110
     return {
         "schema_version": audit.VERSION,
         "city_code": city_code,
@@ -29,6 +30,26 @@ def _make_row(city_code: str, unit_id: str, pop_2025: int = 110) -> dict:
         "raw_delta": 2,
         "tipping_share": 2 / 3,
         "states": "0" * 41,
+        "pop_0_14_2020": 10,
+        "pop_0_14_2025": 11,
+        "child014_delta": 1,
+        "child014_tipping_share": 1 / 3,
+        "pop_15_64_2020": 60,
+        "pop_15_64_2025": 65 + diff,
+        "working_delta": 5 + diff,
+        "working_tipping_share": (5 + diff) / 3,
+        "pop_30_44_2020": 20,
+        "pop_30_44_2025": 22,
+        "adult_delta": 2,
+        "adult_tipping_share": 2 / 3,
+        "pop_65_plus_2020": 27,
+        "pop_65_plus_2025": 30,
+        "elderly_delta": 3,
+        "elderly_tipping_share": 1.0,
+        "pop_75_plus_2020": 12,
+        "pop_75_plus_2025": 14,
+        "elderly75_delta": 2,
+        "elderly75_tipping_share": 2 / 3,
     }
 
 
@@ -53,6 +74,11 @@ def _make_rec(
         "pop_total": pop_total,
         "pop_age_unknown": pop_unk,
         "pop_0_9": pop_0_9,
+        "pop_0_14": pop_0_9,
+        "pop_15_64": pop_total - pop_unk - pop_0_9,
+        "pop_30_44": 0,
+        "pop_65_plus": 0,
+        "pop_75_plus": 0,
         "pop_known_age": pop_total - pop_unk,
         "band_sum": pop_total - pop_unk if band_sum is None else band_sum,
         "has_negative_band": False,
@@ -96,15 +122,49 @@ def test_initial_10_pass_and_fail_against_baseline(tmp_path, monkeypatch):
     )
 
 
+def test_cross_schema_baseline_immutability(tmp_path, monkeypatch):
+    monkeypatch.setattr(audit, "CACHE_SHA_PATH", tmp_path / "missing.sha256")
+    curr = pl.from_dicts([_make_row("22100", "0001")], schema=audit.EXPECTED_SCHEMA)
+    base_19 = curr.select(list(audit.LEGACY_19_SCHEMA)).with_columns(
+        pl.lit("0.1.0").alias("schema_version")
+    )
+    baseline = tmp_path / "v030.parquet"
+    base_19.write_parquet(baseline)
+    res = audit._audit_initial_10_immutability(curr, {"22100"}, baseline)
+    assert res["status"] == "PASS"
+    assert res["baseline_columns"] == 19
+    assert res["current_columns"] == 39
+    assert res["schema_version_transition"] == "0.1.0 -> 0.2.0"
+    assert res["existing_col_mismatches"] == 0
+
+    mutated = curr.with_columns(pl.lit("改変").alias("name"))
+    assert audit._audit_initial_10_immutability(mutated, {"22100"}, baseline)["status"] == "FAIL"
+    mutated_null = curr.with_columns(pl.lit("note").alias("exception_note"))
+    assert (
+        audit._audit_initial_10_immutability(mutated_null, {"22100"}, baseline)["status"] == "FAIL"
+    )
+    mutated_dtype = curr.with_columns(pl.col("pop_0_9_2020").cast(pl.Float64))
+    assert (
+        audit._audit_initial_10_immutability(mutated_dtype, {"22100"}, baseline)["status"] == "FAIL"
+    )
+    mutated_tail = curr.drop("elderly75_tipping_share")
+    assert (
+        audit._audit_initial_10_immutability(mutated_tail, {"22100"}, baseline)["status"] == "FAIL"
+    )
+
+
 def test_population_conservation_detects_one_person_error():
     df = pl.from_dicts([_make_row("99100", "0001")], schema=audit.EXPECTED_SCHEMA)
-    assert (
-        audit._check_population_conservation(df, {"99100": (100, 3, 6, 110, 4, 8)})["status"]
-        == "PASS"
-    )
-    res = audit._check_population_conservation(df, {"99100": (100, 3, 6, 111, 4, 8)})
+    ok_exp = (100, 3, 6, 10, 60, 20, 27, 12, 110, 4, 8, 11, 65, 22, 30, 14)
+    assert audit._check_population_conservation(df, {"99100": ok_exp})["status"] == "PASS"
+    bad_tot = (100, 3, 6, 10, 60, 20, 27, 12, 111, 4, 8, 11, 65, 22, 30, 14)
+    res = audit._check_population_conservation(df, {"99100": bad_tot})
     assert res["status"] == "FAIL"
     assert res["mismatches"][0]["diffs"] == {"pop_total_2025": -1}
+    bad_cohort = (100, 3, 6, 10, 60, 20, 27, 12, 110, 4, 8, 11, 65, 22, 31, 14)
+    res2 = audit._check_population_conservation(df, {"99100": bad_cohort})
+    assert res2["status"] == "FAIL"
+    assert res2["mismatches"][0]["diffs"] == {"pop_65_plus_2025": -1}
 
 
 def test_residual_unknown_consistency_and_5pct_recalc():

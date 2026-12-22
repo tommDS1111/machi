@@ -6,6 +6,7 @@ Uses only local cached files in data/raw/demo/ and never writes to dist/.
 from __future__ import annotations
 
 import csv
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -32,6 +33,7 @@ except ImportError:
 
 DATA_DIR = Path("data/raw/demo")
 V030_PARQUET = Path("dist/release-v0.3.0/machi_small_area_v0.3.0.parquet")
+V040_DIR = Path("dist/release-v0.4.0-dev")
 BAND_JP = tuple(list(AGE_BAND_MAP.keys())[1:22])
 BAND_EN = tuple(list(AGE_BAND_MAP.values())[1:22])
 EN_TO_JP = {en: jp for jp, en in AGE_BAND_MAP.items()}
@@ -277,14 +279,53 @@ def main() -> int:
                 compute_sensitivity(tbl, metric=c.delta_col)
                 compute_sensitivity_curve(tbl, metric=c.delta_col)
 
-    # Verify v0.3.0 immutability IN MEMORY without writing to dist/.
+    # Verify v0.3.0 immutability IN MEMORY (explicit schema_version exception only).
     sid, sha = pins["city"]
     book = openpyxl.load_workbook(_cached_path(sid, 0, sha), read_only=True, data_only=True)
     book.close()
-    regen_df, _ = build_release.regenerate(entries)
+    regen_df, expected = build_release.regenerate(entries)
     v030_df = pl.read_parquet(V030_PARQUET)
-    v030_match = regen_df.equals(v030_df)
-    v030_diff_rows = 0 if v030_match else max(regen_df.height, v030_df.height)
+    legacy_cols = v030_df.columns
+    key_match = regen_df.height == v030_df.height and regen_df.select("city_code", "unit_id").sort(
+        "city_code", "unit_id"
+    ).equals(v030_df.select("city_code", "unit_id").sort("city_code", "unit_id"))
+    prefix_schema_match = list(regen_df.schema.items())[: len(legacy_cols)] == list(
+        v030_df.schema.items()
+    )
+    version_ok = set(v030_df["schema_version"].to_list()) == {"0.1.0"} and set(
+        regen_df["schema_version"].to_list()
+    ) == {"0.2.0"}
+    v030_diff_cols = []
+    if key_match and prefix_schema_match:
+        r_sorted = regen_df.sort("city_code", "unit_id")
+        b_sorted = v030_df.sort("city_code", "unit_id")
+        for col in legacy_cols:
+            if col == "schema_version":
+                continue
+            if not (
+                r_sorted[col].dtype == b_sorted[col].dtype
+                and r_sorted[col].is_null().equals(b_sorted[col].is_null())
+                and r_sorted[col].equals(b_sorted[col])
+            ):
+                v030_diff_cols.append(col)
+    v030_match = key_match and prefix_schema_match and version_ok and not v030_diff_cols
+
+    # Verify built dist/release-v0.4.0-dev/ if present.
+    v040_ok = True
+    v040_msg = "not built"
+    if V040_DIR.exists():
+        sums_ok = (V040_DIR / "SHA256SUMS.txt").read_text(encoding="utf-8") == build_release.hashes(
+            V040_DIR
+        )
+        pq = pl.read_parquet(V040_DIR / build_release.FILES[0])
+        with gzip.open(V040_DIR / build_release.FILES[1], "rb") as f:
+            cv = pl.read_csv(f.read(), schema_overrides=build_release.SCHEMA, infer_schema=False)
+        build_release.validate(pq, expected)
+        build_release.validate(cv, expected)
+        v040_ok = sums_ok and pq.equals(cv) and pq.equals(regen_df)
+        v040_msg = (
+            f"{'PASS' if v040_ok else 'FAIL'} (cols={pq.width}, rows={pq.height}, sha={sums_ok})"
+        )
 
     print(f"Cities: {len(entries)} (2020 rows={total_rows_2020}, 2025 rows={total_rows_2025})")
     print(f"Identity mismatches: {identity_mismatches}")
@@ -293,8 +334,10 @@ def main() -> int:
     print(f"Comparison mismatches: {comparison_mismatches}")
     print(f"Non-comparable leaks: {noncomparable_leaks}")
     print(
-        f"v0.3.0 immutability: {'PASS' if v030_match else 'FAIL'} (rows={v030_df.height}, diff={v030_diff_rows})"
+        f"v0.3.0 immutability: {'PASS' if v030_match else 'FAIL'} "
+        f"(rows={v030_df.height}, diff_cols={len(v030_diff_cols)}, prefix_ok={prefix_schema_match})"
     )
+    print(f"v0.4.0-dev artifact: {v040_msg}")
     ok = (
         identity_mismatches == 0
         and conservation_mismatches == 0
@@ -302,6 +345,7 @@ def main() -> int:
         and comparison_mismatches == 0
         and noncomparable_leaks == 0
         and v030_match
+        and v040_ok
     )
     return 0 if ok else 1
 

@@ -30,7 +30,24 @@ def sample():
     expected = {}
     for i, r in enumerate(entries):
         code = r["city_code"]
-        values = (100 + i, 3, 6, 110 + i, 4, 8)
+        values = (
+            100 + i,
+            3,
+            6,
+            10,
+            60 + i,
+            20,
+            27,
+            12,
+            110 + i,
+            4,
+            8,
+            11,
+            65 + i,
+            22,
+            30,
+            14,
+        )
         expected[code] = values
         rows.append(
             dict(
@@ -46,6 +63,16 @@ def sample():
                 raw_delta=2,
                 tipping_share=2 / 3,
                 states="0" * 41,
+                child014_delta=1,
+                child014_tipping_share=1 / 3,
+                working_delta=5,
+                working_tipping_share=5 / 3,
+                adult_delta=2,
+                adult_tipping_share=2 / 3,
+                elderly_delta=3,
+                elderly_tipping_share=1.0,
+                elderly75_delta=2,
+                elderly75_tipping_share=2 / 3,
                 **dict(zip(gate.COUNTS, values, strict=True)),
             )
         )
@@ -61,12 +88,41 @@ def test_schema_and_conservation(sample):
         df.with_columns(schema_version=pl.lit("0.0.1")),
         df.with_columns(reorganized=pl.lit(True)),
         df.with_columns(ward_excluded=pl.lit(True)),
+        df.with_columns(elderly_delta=pl.col("elderly_delta") + 1),
+        df.with_columns(elderly_tipping_share=pl.lit(0.5)),
+        df.with_columns(pop_75_plus_2020=pl.col("pop_65_plus_2020") + 1),
     ):
         with pytest.raises(ValueError):
             gate.validate(broken, expected)
-    # Swapping populations preserves the global total but breaks both city totals.
+    # Non-comparable rows must keep added cohort deltas/tipping shares null.
+    excl = df.head(1).with_columns(
+        status=pl.lit("only_2025"),
+        ward_excluded=pl.lit(True),
+        exception_note=pl.lit("例外"),
+        **{f"{m}_2020": pl.lit(None, dtype=pl.Int64) for m in gate.METRICS},
+        raw_delta=pl.lit(None, dtype=pl.Int64),
+        tipping_share=pl.lit(None, dtype=pl.Float64),
+        states=pl.lit(None, dtype=pl.String),
+        **{c: pl.lit(None, dtype=pl.Int64) for c in gate.EXTRA_DELTA_COLS},
+        **{c: pl.lit(None, dtype=pl.Float64) for c in gate.EXTRA_TIPPING_COLS},
+    )
+    excl_exp = {excl["city_code"][0]: (0,) * 8 + excl.select(gate.COUNTS[8:]).row(0)}
+    gate.validate(excl, excl_exp)
+    with pytest.raises(ValueError, match="excluded comparison"):
+        gate.validate(excl.with_columns(elderly_delta=pl.lit(1, dtype=pl.Int64)), excl_exp)
+    with pytest.raises(ValueError, match="excluded comparison"):
+        gate.validate(excl.with_columns(elderly_tipping_share=pl.lit(0.5)), excl_exp)
+    # Swapping populations preserves the global total and row identities but breaks both city totals.
     with pytest.raises(ValueError, match="conservation"):
-        gate.validate(df.with_columns(pl.col("pop_total_2025").reverse()), expected)
+        gate.validate(
+            df.with_columns(
+                pl.col("pop_total_2025").reverse(),
+                pl.col("pop_15_64_2025").reverse(),
+                pl.col("pop_total_2020").reverse(),
+                pl.col("pop_15_64_2020").reverse(),
+            ),
+            expected,
+        )
     with pytest.raises(ValueError, match="conservation"):
         gate.validate(df.head(1), expected)
 

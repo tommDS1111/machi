@@ -11,6 +11,9 @@ from pathlib import Path
 import openpyxl
 import polars as pl
 
+from machi.cohorts import COHORT_BY_POP
+from machi.compare.robustness import compute_robustness
+
 if __package__:
     from .build_demo_data import STATES, build_inputs, references
     from .select_demo_cities import DATA, URL, asset, select
@@ -18,15 +21,22 @@ else:
     from build_demo_data import STATES, build_inputs, references
     from select_demo_cities import DATA, URL, asset, select
 
-VERSION = "0.1.0"
-PIPELINE = "0.1.0"
-RELEASE_VERSION = "0.3.0"
+VERSION = "0.2.0"
+PIPELINE = "0.2.0"
+RELEASE_VERSION = "0.4.0-dev"
 OUT = Path("dist") / f"release-v{RELEASE_VERSION}"
 STEM = f"machi_small_area_v{RELEASE_VERSION}"
 FILES = (STEM + ".parquet", STEM + ".csv.gz", "SCHEMA.md", "DATA_LICENSE.md")
 LEDGER = Path("manifests/coverage.json")
-METRICS = ("pop_total", "pop_age_unknown", "pop_0_9")
+LEGACY_METRICS = ("pop_total", "pop_age_unknown", "pop_0_9")
+EXTRA_COHORTS = tuple(
+    COHORT_BY_POP[k] for k in ("pop_0_14", "pop_15_64", "pop_30_44", "pop_65_plus", "pop_75_plus")
+)
+METRICS = (*LEGACY_METRICS, *(c.pop_col for c in EXTRA_COHORTS))
 COUNTS = [f"{m}_{y}" for y in (2020, 2025) for m in METRICS]
+EXTRA_DELTA_COLS = [c.delta_col for c in EXTRA_COHORTS]
+EXTRA_TIPPING_COLS = [f"{c.prefix}_tipping_share" for c in EXTRA_COHORTS]
+ALL_TIPPING_COLS = ["tipping_share", *EXTRA_TIPPING_COLS]
 FIELDS = {
     "schema_version": (pl.String, "配布スキーマ版"),
     "city_code": (pl.String, "市コード（5桁、先頭ゼロ保持）"),
@@ -41,12 +51,26 @@ FIELDS = {
     **{
         f"{m}_{y}": (pl.Int64, f"{y}年 {label}（人）")
         for y in (2020, 2025)
-        for m, label in zip(METRICS, ("総人口", "年齢不詳", "0〜9歳人口"), strict=True)
+        for m, label in zip(LEGACY_METRICS, ("総人口", "年齢不詳", "0〜9歳人口"), strict=True)
     },
     "raw_delta": (pl.Int64, "0〜9歳の2025年原数値 − 2020年原数値（人）"),
-    "tipping_share": (pl.Float64, "増減がゼロになり得る臨界割合。1は100%、算出対象外は欠損"),
-    "states": (pl.String, "配分上限0〜20%の0.5ポイント刻み、41文字。0増加・1保留・2減少・3横ばい"),
+    "tipping_share": (
+        pl.Float64,
+        "0〜9歳の増減がゼロになり得る臨界割合。1は100%、算出対象外は欠損",
+    ),
+    "states": (
+        pl.String,
+        "0〜9歳の配分上限0〜20%の0.5ポイント刻み、41文字。0増加・1保留・2減少・3横ばい",
+    ),
 }
+for _c in EXTRA_COHORTS:
+    FIELDS[f"{_c.pop_col}_2020"] = (pl.Int64, f"2020年 {_c.label_ja}人口（人）")
+    FIELDS[f"{_c.pop_col}_2025"] = (pl.Int64, f"2025年 {_c.label_ja}人口（人）")
+    FIELDS[_c.delta_col] = (pl.Int64, f"{_c.label_ja}の2025年原数値 − 2020年原数値（人）")
+    FIELDS[f"{_c.prefix}_tipping_share"] = (
+        pl.Float64,
+        f"{_c.label_ja}の増減がゼロになり得る臨界割合。1は100%、算出対象外は欠損",
+    )
 SCHEMA = {k: v[0] for k, v in FIELDS.items()}
 
 
@@ -104,6 +128,14 @@ def city_frame(entry, summary, detail, table, ages, sums):
     demo = {a["id"]: a for a in detail["areas"]}
     rows = []
     if table is not None:
+        usable_tbl = table.filter(pl.col("stat_status").is_in(["standalone", "merged"]))
+        tipping_maps: dict[str, dict[str, float | None]] = {}
+        for c in EXTRA_COHORTS:
+            if usable_tbl.height > 0:
+                rob = compute_robustness(usable_tbl, metric=c.delta_col).to_polars()
+                tipping_maps[c.prefix] = dict(rob.select("unit_id", "tipping_share").iter_rows())
+            else:
+                tipping_maps[c.prefix] = {}
         for r in table.iter_rows(named=True):
             uid = r["unit_id"]
             item = demo.pop(uid, None)
@@ -116,10 +148,17 @@ def city_frame(entry, summary, detail, table, ages, sums):
                     == (item["raw_delta"], item["unknown_2020"], item["unknown_2025"]),
                     f"{code}: demo mismatch",
                 )
+            extra_values = {}
+            for c in EXTRA_COHORTS:
+                extra_values[c.delta_col] = r[c.delta_col] if usable else None
+                extra_values[f"{c.prefix}_tipping_share"] = (
+                    tipping_maps[c.prefix].get(uid) if usable else None
+                )
             rows.append(
                 dict(
                     common,
                     **values,
+                    **extra_values,
                     ward_code=r["city_code"],
                     unit_id=uid,
                     name=r["municipality"] + r["area_name"],
@@ -170,14 +209,35 @@ def validate(df, expected):
     )
     check(df.unique(["city_code", "unit_id"]).height == df.height, "duplicate units")
     for year, other in ((2020, 2025), (2025, 2020)):
-        metrics = pl.col([f"{m}_{year}" for m in METRICS])
+        year_cols = [f"{m}_{year}" for m in METRICS]
+        metrics = pl.col(year_cols)
+        has_any = pl.any_horizontal(metrics.is_not_null())
+        has_all = pl.all_horizontal(metrics.is_not_null())
         check(
             df.filter(
                 pl.any_horizontal(metrics < 0)
-                | ((pl.col("status") == f"only_{other}") & pl.any_horizontal(metrics.is_not_null()))
-                | ((pl.col("status") == f"only_{year}") & pl.any_horizontal(metrics.is_null()))
+                | ((pl.col("status") == f"only_{other}") & has_any)
+                | ((pl.col("status") == f"only_{year}") & ~has_all)
+                | (has_any & ~has_all)
             ).is_empty(),
             "invalid annual values",
+        )
+        check(
+            df.filter(
+                has_all
+                & (
+                    (
+                        pl.col(f"pop_0_14_{year}")
+                        + pl.col(f"pop_15_64_{year}")
+                        + pl.col(f"pop_65_plus_{year}")
+                        != pl.col(f"pop_total_{year}") - pl.col(f"pop_age_unknown_{year}")
+                    )
+                    | (pl.col(f"pop_0_9_{year}") > pl.col(f"pop_0_14_{year}"))
+                    | (pl.col(f"pop_30_44_{year}") > pl.col(f"pop_15_64_{year}"))
+                    | (pl.col(f"pop_75_plus_{year}") > pl.col(f"pop_65_plus_{year}"))
+                )
+            ).is_empty(),
+            f"cohort identity/inclusion violation ({year})",
         )
     check(
         df.filter(
@@ -196,21 +256,53 @@ def validate(df, expected):
         ).is_empty(),
         "invalid status",
     )
+    delta_checks = [pl.col("raw_delta") != pl.col("pop_0_9_2025") - pl.col("pop_0_9_2020")]
+    for c in EXTRA_COHORTS:
+        delta_checks.append(
+            pl.col(c.delta_col) != pl.col(f"{c.pop_col}_2025") - pl.col(f"{c.pop_col}_2020")
+        )
     check(
         df.filter(
             usable
             & (
-                pl.any_horizontal(pl.col(COUNTS + ["raw_delta", "states"]).is_null())
-                | (pl.col("raw_delta") != pl.col("pop_0_9_2025") - pl.col("pop_0_9_2020"))
+                pl.any_horizontal(
+                    pl.col(COUNTS + ["raw_delta", "states", *EXTRA_DELTA_COLS]).is_null()
+                )
+                | pl.any_horizontal(*delta_checks)
                 | ~pl.col("states").str.contains(r"^[0-3]{41}$")
             )
         ).is_empty(),
         "invalid comparison",
     )
+    u20 = pl.col("pop_age_unknown_2020")
+    u25 = pl.col("pop_age_unknown_2025")
+    for delta_col, tip_col in zip(["raw_delta", *EXTRA_DELTA_COLS], ALL_TIPPING_COLS, strict=True):
+        d = pl.col(delta_col)
+        expected_tip = (
+            pl.when((d > 0) & (u20 > 0))
+            .then(d.cast(pl.Float64) / u20.cast(pl.Float64))
+            .when((d < 0) & (u25 > 0))
+            .then((-d).cast(pl.Float64) / u25.cast(pl.Float64))
+            .otherwise(pl.lit(None, dtype=pl.Float64))
+        )
+        t = pl.col(tip_col)
+        check(
+            df.filter(
+                usable
+                & (
+                    (t.is_not_null() & (t.is_nan() | t.is_infinite()))
+                    | (t.is_null() != expected_tip.is_null())
+                    | (t.is_not_null() & (t != expected_tip))
+                )
+            ).is_empty(),
+            f"invalid tipping_share: {tip_col}",
+        )
     check(
         df.filter(
             ~usable
-            & pl.any_horizontal(pl.col(["states", "raw_delta", "tipping_share"]).is_not_null())
+            & pl.any_horizontal(
+                pl.col(["states", "raw_delta", *EXTRA_DELTA_COLS, *ALL_TIPPING_COLS]).is_not_null()
+            )
         ).is_empty(),
         "excluded comparison",
     )
@@ -294,7 +386,11 @@ pipeline_version = {PIPELINE}
     schema += """
 standalone は単独、merged は両年で範囲を揃えた合算。missing_year は片年のみ、uncomparable は集計範囲等が不一致。only_2020 と only_2025 は区比較対象外で当該年の公表値だけを収録する。区の直接比較ができない行を地域名で再結合しないこと。
 
-増減と判定は standalone と merged のみ。秘匿個別値は復元せず、合算先の公表値に一度だけ含める。Parquet の null と CSV の空欄は欠損・対象外を表し、ゼロと区別する。人口合計は年度ごとに全行を集計する。states は整数演算済みで、丸めた臨界割合から再判定しない。
+既存19列（schema_version〜states）は v0.1.0 スキーマと同じ名称・型・順序を維持し、末尾に5階級（0〜14歳・15〜64歳・30〜44歳・65歳以上・75歳以上）の20列を追加した。各追加階級の区間上下限（delta − U_2020、delta + U_2025）および配分上限別 states は、既存の年齢不詳人数（pop_age_unknown_2020 / pop_age_unknown_2025）と原数値増減から一意に導出できるため重複収録していない。既存0〜9歳の states は維持している。
+
+公表値のある各年で、`pop_0_14 + pop_15_64 + pop_65_plus == pop_total - pop_age_unknown` の保存則および `pop_0_9 <= pop_0_14`・`pop_30_44 <= pop_15_64`・`pop_75_plus <= pop_65_plus` の包含関係が成立する。
+
+増減・臨界割合・判定は standalone と merged のみ。tipping_share および各追加階級の `*_tipping_share` は決定論的感度指標（増減がゼロになり得る最小の年齢不詳配分割合）であり、確率的信頼度ではない。秘匿個別値は復元せず、合算先の公表値に一度だけ含める。Parquet の null と CSV の空欄は欠損・対象外を表し、ゼロと区別する。人口合計は年度ごとに全行を集計する。states は整数演算済みで、丸めた臨界割合から再判定しない。
 """
     license_text = """# データ出典・利用条件
 
@@ -323,7 +419,7 @@ standalone は単独、merged は両年で範囲を揃えた合算。missing_yea
         schema,
         license_text
         + """
-秘匿範囲を整合して0〜9歳の原数値増減と年齢不詳の配分上限別判定を算出。公式補完表は検証用。配布対象は全国の代表標本ではない。2025年実境界は未照合であり、地理的同一性・真の年齢分布・因果関係は保証しない。
+秘匿範囲を整合して6年齢階級（0〜9歳・0〜14歳・15〜64歳・30〜44歳・65歳以上・75歳以上）の原数値増減および決定論的感度指標（臨界割合。0〜9歳は配分上限別判定を収録）を算出。臨界割合は確率的信頼度ではない。公式補完表は検証用。配布対象は全国の代表標本ではない。2025年実境界は未照合であり、地理的同一性・真の年齢分布・因果関係は保証しない。
 """,
     )
 

@@ -12,6 +12,7 @@ from scripts import build_release as gate
 
 
 def _make_row(city_code: str, city_name: str, unit_id: str, pop_2025: int = 110) -> dict:
+    diff = pop_2025 - 110
     return {
         "schema_version": gate.VERSION,
         "city_code": city_code,
@@ -32,6 +33,26 @@ def _make_row(city_code: str, city_name: str, unit_id: str, pop_2025: int = 110)
         "raw_delta": 2,
         "tipping_share": 2 / 3,
         "states": "0" * 41,
+        "pop_0_14_2020": 10,
+        "pop_0_14_2025": 11,
+        "child014_delta": 1,
+        "child014_tipping_share": 1 / 3,
+        "pop_15_64_2020": 60,
+        "pop_15_64_2025": 65 + diff,
+        "working_delta": 5 + diff,
+        "working_tipping_share": (5 + diff) / 3,
+        "pop_30_44_2020": 20,
+        "pop_30_44_2025": 22,
+        "adult_delta": 2,
+        "adult_tipping_share": 2 / 3,
+        "pop_65_plus_2020": 27,
+        "pop_65_plus_2025": 30,
+        "elderly_delta": 3,
+        "elderly_tipping_share": 1.0,
+        "pop_75_plus_2020": 12,
+        "pop_75_plus_2025": 14,
+        "elderly75_delta": 2,
+        "elderly75_tipping_share": 2 / 3,
     }
 
 
@@ -181,7 +202,10 @@ def _setup_env(
     def fake_regenerate(entries):
         rows = [_make_row(e["city_code"], e["city_name"], "0001") for e in entries]
         df = pl.from_dicts(rows, schema=gate.SCHEMA)
-        expected = {e["city_code"]: (100, 3, 6, 110, 4, 8) for e in entries}
+        expected = {
+            e["city_code"]: (100, 3, 6, 10, 60, 20, 27, 12, 110, 4, 8, 11, 65, 22, 30, 14)
+            for e in entries
+        }
         return df, expected
 
     monkeypatch.setattr(cli, "_resolve_prefecture_assets", fake_resolve)
@@ -557,13 +581,11 @@ def test_next_records_exception_note_and_evidence_on_excluded_wards(tmp_path, mo
         status="only_2025",
         ward_excluded=True,
         exception_note=sample_note,
-        pop_total_2020=None,
-        pop_age_unknown_2020=None,
-        pop_0_9_2020=None,
+        **{f"{m}_2020": None for m in gate.METRICS},
     )
     bad_df = pl.from_dicts([bad_row], schema=gate.SCHEMA)
     with pytest.raises(ValueError, match="excluded comparison"):
-        gate.validate(bad_df, {"14100": (0, 0, 0, 110, 4, 8)})
+        gate.validate(bad_df, {"14100": (0, 0, 0, 0, 0, 0, 0, 0, 110, 4, 8, 11, 65, 22, 30, 14)})
 
 
 def test_coverage_ledger_contains_sorted_core_cities():

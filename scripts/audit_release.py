@@ -28,8 +28,9 @@ from typing import Any
 import openpyxl
 import polars as pl
 
-VERSION = "0.1.0"
-RELEASE_VERSION = "0.3.0"
+VERSION = "0.2.0"
+PIPELINE_VERSION = "0.2.0"
+RELEASE_VERSION = "0.4.0-dev"
 DIST_DIR = Path("dist") / f"release-v{RELEASE_VERSION}"
 PARQUET_NAME = f"machi_small_area_v{RELEASE_VERSION}.parquet"
 CSV_GZ_NAME = f"machi_small_area_v{RELEASE_VERSION}.csv.gz"
@@ -42,10 +43,10 @@ COVERAGE_PATH = Path("manifests/coverage.json")
 SOURCES_PATH = Path("manifests/demo_sources.json")
 RAW_DIR = Path("data/raw/demo")
 DEMO_DIR = Path("docs/demo/data")
-BASELINE_DEFAULT = Path("data/processed/baseline_v0.2.0/machi_small_area_v0.2.0.parquet")
-CACHE_SHA_PATH = Path("data/processed/baseline_v0.2.0/SHA256SUMS.txt")
+BASELINE_DEFAULT = Path("dist/release-v0.3.0/machi_small_area_v0.3.0.parquet")
+CACHE_SHA_PATH = Path("dist/release-v0.3.0/SHA256SUMS.txt")
 AUDIT_JSON_PATH = Path("data/processed/audit_release.json")
-AUDIT_MD_PATH = Path("docs/release_audit_v0_2.md")
+AUDIT_MD_PATH = Path("docs/release_audit_v0_4_0_dev.md")
 
 
 def audit_md_path(release_version: str) -> Path:
@@ -57,9 +58,21 @@ def audit_md_path(release_version: str) -> Path:
     return Path(f"docs/release_audit_v{slug}.md")
 
 
-METRICS = ("pop_total", "pop_age_unknown", "pop_0_9")
+EXTRA_COHORTS_INDEPENDENT: tuple[tuple[str, str, tuple[int, ...]], ...] = (
+    ("pop_0_14", "child014", (0, 1, 2)),
+    ("pop_15_64", "working", tuple(range(3, 13))),
+    ("pop_30_44", "adult", (6, 7, 8)),
+    ("pop_65_plus", "elderly", tuple(range(13, 21))),
+    ("pop_75_plus", "elderly75", tuple(range(15, 21))),
+)
+LEGACY_METRICS = ("pop_total", "pop_age_unknown", "pop_0_9")
+METRICS = (*LEGACY_METRICS, *(p for p, _, _ in EXTRA_COHORTS_INDEPENDENT))
 COUNT_COLS = [f"{m}_{y}" for y in (2020, 2025) for m in METRICS]
-EXPECTED_SCHEMA: dict[str, pl.DataType] = {
+EXTRA_DELTA_COLS = [f"{pfx}_delta" for _, pfx, _ in EXTRA_COHORTS_INDEPENDENT]
+EXTRA_TIPPING_COLS = [f"{pfx}_tipping_share" for _, pfx, _ in EXTRA_COHORTS_INDEPENDENT]
+ALL_DELTA_COLS = ["raw_delta", *EXTRA_DELTA_COLS]
+ALL_TIPPING_COLS = ["tipping_share", *EXTRA_TIPPING_COLS]
+LEGACY_19_SCHEMA: dict[str, pl.DataType] = {
     "schema_version": pl.String,
     "city_code": pl.String,
     "city_name": pl.String,
@@ -80,6 +93,13 @@ EXPECTED_SCHEMA: dict[str, pl.DataType] = {
     "tipping_share": pl.Float64,
     "states": pl.String,
 }
+ADDED_20_SCHEMA: dict[str, pl.DataType] = {}
+for _pop_col, _pfx, _ in EXTRA_COHORTS_INDEPENDENT:
+    ADDED_20_SCHEMA[f"{_pop_col}_2020"] = pl.Int64
+    ADDED_20_SCHEMA[f"{_pop_col}_2025"] = pl.Int64
+    ADDED_20_SCHEMA[f"{_pfx}_delta"] = pl.Int64
+    ADDED_20_SCHEMA[f"{_pfx}_tipping_share"] = pl.Float64
+EXPECTED_SCHEMA: dict[str, pl.DataType] = {**LEGACY_19_SCHEMA, **ADDED_20_SCHEMA}
 
 AGE_BAND_HEADERS = (
     "0～4歳",
@@ -182,6 +202,12 @@ def _load_raw_age_csv_independent(path: Path) -> dict[str, Any]:
         pop_unk = _parse_int(row[col_unk])
         bands = [_parse_int(row[bi]) for bi in band_indices]
         pop_0_9 = None if bands[0] is None or bands[1] is None else bands[0] + bands[1]
+        extra_pops = {
+            pop_col: None
+            if any(bands[i] is None for i in idxs)
+            else sum(bands[i] for i in idxs if bands[i] is not None)
+            for pop_col, _, idxs in EXTRA_COHORTS_INDEPENDENT
+        }
         band_sum = None if any(b is None for b in bands) else sum(b for b in bands if b is not None)
         pop_known = None if pop_total is None or pop_unk is None else pop_total - pop_unk
         raw_key = f"{city_code}_{area_code}" if lvl != 1 else f"{city_code}_-"
@@ -197,6 +223,7 @@ def _load_raw_age_csv_independent(path: Path) -> dict[str, Any]:
             "pop_total": pop_total,
             "pop_age_unknown": pop_unk,
             "pop_0_9": pop_0_9,
+            **extra_pops,
             "pop_known_age": pop_known,
             "band_sum": band_sum,
             "has_negative_band": any(b is not None and b < 0 for b in bands),
@@ -267,15 +294,14 @@ def _city_wards(parsed: dict[str, Any], city_name: str) -> dict[str, dict[str, A
     }
 
 
-def _sum_atomic_ns(rows: list[dict[str, Any]]) -> tuple[int, int, int]:
-    pt = pu = p09 = 0
+def _sum_atomic_ns(rows: list[dict[str, Any]]) -> tuple[int, ...]:
+    totals = [0] * len(METRICS)
     for r in rows:
         if r["suppression_flag"] == "秘匿地域":
             continue
-        pt += r["pop_total"] or 0
-        pu += r["pop_age_unknown"] or 0
-        p09 += r["pop_0_9"] or 0
-    return pt, pu, p09
+        for i, m in enumerate(METRICS):
+            totals[i] += r[m] or 0
+    return tuple(totals)
 
 
 def _check_residual_unknown_city(
@@ -336,7 +362,7 @@ def _check_residual_unknown_city(
 
         off_ns = [r for r in off_rows if r["suppression_flag"] != "秘匿地域"]
         off_sum = _sum_atomic_ns(off_rows)
-        if off_sum != (ow["pop_total"], ow["pop_age_unknown"], ow["pop_0_9"]):
+        if off_sum[:3] != (ow["pop_total"], ow["pop_age_unknown"], ow["pop_0_9"]):
             errors.append(f"ward {wc}: official atomic sum != ward total")
 
         for r in off_ns:
@@ -430,28 +456,46 @@ def _check_population_conservation(
             )
             mismatches.append({"scope": code, "issue": "sum mismatch", "diffs": diffs})
 
-    # Check negative values and single-year null exclusivity
+    # Check negative values, single-year null exclusivity, and cohort identities/inclusions
     for year, other in ((2020, 2025), (2025, 2020)):
         cols = [f"{m}_{year}" for m in METRICS]
+        has_any = pl.any_horizontal(pl.col(cols).is_not_null())
+        has_all = pl.all_horizontal(pl.col(cols).is_not_null())
         bad_neg = df.filter(pl.any_horizontal(pl.col(cols) < 0)).height
         if bad_neg:
             mismatches.append(
                 {"scope": "global", "issue": f"negative {year} values", "count": bad_neg}
             )
-        bad_only_other = df.filter(
-            (pl.col("status") == f"only_{other}") & pl.any_horizontal(pl.col(cols).is_not_null())
-        ).height
-        bad_only_year = df.filter(
-            (pl.col("status") == f"only_{year}") & pl.any_horizontal(pl.col(cols).is_null())
-        ).height
-        if bad_only_other or bad_only_year:
+        bad_only_other = df.filter((pl.col("status") == f"only_{other}") & has_any).height
+        bad_only_year = df.filter((pl.col("status") == f"only_{year}") & ~has_all).height
+        bad_partial = df.filter(has_any & ~has_all).height
+        if bad_only_other or bad_only_year or bad_partial:
             mismatches.append(
                 {
                     "scope": "global",
                     "issue": f"only_{year}/{other} null exclusivity failure",
                     "bad_only_other": bad_only_other,
                     "bad_only_year": bad_only_year,
+                    "bad_partial": bad_partial,
                 }
+            )
+        bad_id = df.filter(
+            has_all
+            & (
+                (
+                    pl.col(f"pop_0_14_{year}")
+                    + pl.col(f"pop_15_64_{year}")
+                    + pl.col(f"pop_65_plus_{year}")
+                    != pl.col(f"pop_total_{year}") - pl.col(f"pop_age_unknown_{year}")
+                )
+                | (pl.col(f"pop_0_9_{year}") > pl.col(f"pop_0_14_{year}"))
+                | (pl.col(f"pop_30_44_{year}") > pl.col(f"pop_15_64_{year}"))
+                | (pl.col(f"pop_75_plus_{year}") > pl.col(f"pop_65_plus_{year}"))
+            )
+        ).height
+        if bad_id:
+            mismatches.append(
+                {"scope": "global", "issue": f"{year} cohort identity/inclusion", "count": bad_id}
             )
 
     missing_year_df = df.filter(pl.col("status") == "missing_year")
@@ -463,6 +507,47 @@ def _check_population_conservation(
             mismatches.append(
                 {"scope": "global", "issue": "missing_year has both years", "count": bad_my}
             )
+
+    # Check delta & tipping_share consistency for all 6 cohorts on usable rows
+    usable = pl.col("status").is_in(["standalone", "merged"])
+    u20 = pl.col("pop_age_unknown_2020")
+    u25 = pl.col("pop_age_unknown_2025")
+    for pop_col, delta_col, tip_col in zip(
+        ["pop_0_9", *(p for p, _, _ in EXTRA_COHORTS_INDEPENDENT)],
+        ALL_DELTA_COLS,
+        ALL_TIPPING_COLS,
+        strict=True,
+    ):
+        bad_delta = df.filter(
+            usable
+            & (
+                pl.col(delta_col).is_null()
+                | (pl.col(delta_col) != pl.col(f"{pop_col}_2025") - pl.col(f"{pop_col}_2020"))
+            )
+        ).height
+        if bad_delta:
+            mismatches.append(
+                {"scope": "global", "issue": f"{delta_col} mismatch", "count": bad_delta}
+            )
+        d = pl.col(delta_col)
+        exp_tip = (
+            pl.when((d > 0) & (u20 > 0))
+            .then(d.cast(pl.Float64) / u20.cast(pl.Float64))
+            .when((d < 0) & (u25 > 0))
+            .then((-d).cast(pl.Float64) / u25.cast(pl.Float64))
+            .otherwise(pl.lit(None, dtype=pl.Float64))
+        )
+        t = pl.col(tip_col)
+        bad_tip = df.filter(
+            usable
+            & (
+                (t.is_not_null() & (t.is_nan() | t.is_infinite()))
+                | (t.is_null() != exp_tip.is_null())
+                | (t.is_not_null() & (t != exp_tip))
+            )
+        ).height
+        if bad_tip:
+            mismatches.append({"scope": "global", "issue": f"{tip_col} mismatch", "count": bad_tip})
 
     return {
         "status": "PASS" if not mismatches else "FAIL",
@@ -535,8 +620,11 @@ def _audit_initial_10_immutability(
 
     sha = _sha256_file(chosen)
     expected_sha: str | None = None
-    if CACHE_SHA_PATH.exists():
-        for line in CACHE_SHA_PATH.read_text(encoding="utf-8").splitlines():
+    sha_file = chosen.parent / SUMS_NAME
+    if not sha_file.exists():
+        sha_file = CACHE_SHA_PATH
+    if sha_file.exists():
+        for line in sha_file.read_text(encoding="utf-8").splitlines():
             parts = line.split()
             if len(parts) == 2 and parts[1] == chosen.name:
                 expected_sha = parts[0]
@@ -544,7 +632,11 @@ def _audit_initial_10_immutability(
 
     if chosen.suffix == ".gz":
         with gzip.open(chosen, "rb") as f:
-            base_df = pl.read_csv(f.read(), schema_overrides=EXPECTED_SCHEMA, infer_schema=False)
+            raw_csv = f.read()
+        first_line = raw_csv.split(b"\n", 1)[0].decode("utf-8")
+        csv_cols = [c.strip() for c in next(csv.reader([first_line]))]
+        csv_schema = LEGACY_19_SCHEMA if csv_cols == list(LEGACY_19_SCHEMA) else EXPECTED_SCHEMA
+        base_df = pl.read_csv(raw_csv, schema_overrides=csv_schema, infer_schema=False)
     else:
         base_df = pl.read_parquet(chosen)
 
@@ -555,21 +647,54 @@ def _audit_initial_10_immutability(
         "city_code", "unit_id"
     )
     errors: list[str] = []
+    existing_col_mismatches = 0
+    schema_transition: str | None = None
     if expected_sha and sha != expected_sha:
         errors.append(f"baseline sha256 mismatch ({sha[:12]} != {expected_sha[:12]})")
-    if list(base_sub.schema.items()) != list(curr_sub.schema.items()):
+
+    base_schema = list(base_sub.schema.items())
+    curr_schema = list(curr_sub.schema.items())
+    same_schema = base_schema == curr_schema
+    is_v010_to_v020 = base_schema == list(LEGACY_19_SCHEMA.items()) and curr_schema == list(
+        EXPECTED_SCHEMA.items()
+    )
+    if not same_schema and not is_v010_to_v020:
         errors.append("schema mismatch against baseline")
     elif base_sub.height != curr_sub.height:
         errors.append(f"row count mismatch ({curr_sub.height} != {base_sub.height})")
-    elif not base_sub.equals(curr_sub):
+    elif not base_sub.select("city_code", "unit_id").equals(
+        curr_sub.select("city_code", "unit_id")
+    ):
+        errors.append("key set mismatch against baseline")
+    else:
+        base_vers = sorted(set(base_sub["schema_version"].to_list()))
+        curr_vers = sorted(set(curr_sub["schema_version"].to_list()))
+        if is_v010_to_v020:
+            schema_transition = f"{','.join(base_vers)} -> {','.join(curr_vers)}"
+            if base_vers != ["0.1.0"] or curr_vers != [VERSION]:
+                errors.append(f"unexpected schema_version transition: {schema_transition}")
+        elif base_vers != curr_vers:
+            errors.append(f"column mismatch: schema_version ({base_vers} != {curr_vers})")
+
         for col in base_sub.columns:
-            if not base_sub[col].equals(curr_sub[col]):
+            if is_v010_to_v020 and col == "schema_version":
+                continue
+            if not (
+                base_sub[col].dtype == curr_sub[col].dtype
+                and base_sub[col].is_null().equals(curr_sub[col].is_null())
+                and base_sub[col].equals(curr_sub[col])
+            ):
+                existing_col_mismatches += 1
                 errors.append(f"column mismatch: {col}")
     return {
         "status": "PASS" if not errors else "FAIL",
         "baseline_used": chosen.name,
         "baseline_sha256": sha,
         "baseline_sha_verified": expected_sha == sha if expected_sha else None,
+        "baseline_columns": base_sub.width,
+        "current_columns": curr_sub.width,
+        "schema_version_transition": schema_transition,
+        "existing_col_mismatches": existing_col_mismatches,
         "compared_rows": base_sub.height,
         "mismatch_count": len(errors),
         "unverified_count": 0,
@@ -589,8 +714,23 @@ def _audit_artifacts_and_provenance(
         errors.append("Parquet column order or dtype mismatch")
     if set(df["schema_version"].to_list()) != {VERSION}:
         errors.append("Unexpected schema_version values")
+    if coverage.get("schema_version") != VERSION:
+        errors.append("coverage schema_version mismatch")
+    if coverage.get("pipeline_version") != PIPELINE_VERSION:
+        errors.append("coverage pipeline_version mismatch")
     if df.unique(["city_code", "unit_id"]).height != df.height:
         errors.append("Duplicate (city_code, unit_id) keys")
+    schema_text = (DIST_DIR / SCHEMA_NAME).read_text(encoding="utf-8")
+    for expected_line in (
+        f"release_version = {RELEASE_VERSION}",
+        f"schema_version = {VERSION}",
+        f"pipeline_version = {PIPELINE_VERSION}",
+    ):
+        if expected_line not in schema_text:
+            errors.append(f"SCHEMA.md missing {expected_line}")
+    for col in EXPECTED_SCHEMA:
+        if f"|{col}|" not in schema_text:
+            errors.append(f"SCHEMA.md missing column {col}")
 
     # 2. Parquet vs CSV.gz full row/column equality
     csv_gz_path = DIST_DIR / CSV_GZ_NAME
@@ -775,6 +915,12 @@ def _audit_quality_and_hygiene() -> dict[str, Any]:
 
 def _render_markdown(result: dict[str, Any]) -> str:
     sections = result["sections"]
+    sec_d = sections["D"]
+    d_note = sec_d.get("reason") or (
+        f"{sec_d.get('baseline_columns', '')}→{sec_d.get('current_columns', '')}列・"
+        f"{sec_d.get('schema_version_transition') or '同一版'}・"
+        f"既存列不一致{sec_d.get('existing_col_mismatches', 0)}件"
+    )
     lines = [
         f"# machi v{RELEASE_VERSION} 公開前独立監査レポート",
         "",
@@ -787,10 +933,10 @@ def _render_markdown(result: dict[str, Any]) -> str:
         "",
         "|項目|内容|判定|不一致・未検証|備考|",
         "|---|---|---|---|---|",
-        f"|A|人口保存則（収録{result['city_count']}市・両年・許容誤差0人）|{sections['A']['status']}|{sections['A']['mismatch_count']}|原表独立集計と全6指標一致|",
+        f"|A|人口保存則（収録{result['city_count']}市・両年・6階級・許容誤差0人）|{sections['A']['status']}|{sections['A']['mismatch_count']}|原表独立集計と全{len(COUNT_COLS)}指標一致・追加階級不一致{sections['A'].get('added_cohort_mismatches', 0)}件|",
         f"|B|残存年齢不詳・5%超過率独立再計算|{sections['B']['status']}|{sections['B']['mismatch_count']}|残存計{sections['B']['total_residual_unknown']}人（{sections['B']['total_residual_areas']}地域）|",
         f"|C|行政区再編・組替人口差・注記整合|{sections['C']['status']}|{sections['C']['mismatch_count']}|例外{sections['C']['exception_city_count']}市|",
-        f"|D|既存収録市の不変性（基準スナップショット比較）|{sections['D']['status']}|{sections['D']['mismatch_count']} / 未検証{sections['D']['unverified_count']}|{sections['D'].get('reason', '基準Parquetと全行一致')}|",
+        f"|D|既存収録市の不変性（基準スナップショット比較）|{sec_d['status']}|{sec_d['mismatch_count']} / 未検証{sec_d['unverified_count']}|{d_note}|",
         f"|E|配布物・SHA256・出典・固定デモ10市|{sections['E']['status']}|{sections['E']['mismatch_count']}|Parquet/CSV.gz完全一致・原表{sections['E']['verified_raw_csv_count']}件検証|",
         f"|F|pytest・Ruff・Git衛生チェック|{sections['F']['status']}|{sections['F']['mismatch_count']}|{sections['F']['pytest']} / {sections['F']['ruff_check']}|",
         "",
@@ -880,23 +1026,23 @@ def run_audit(baseline_path: Path | None = None, *, run_quality: bool = True) ->
             w25 = {code: raw25["wards"][code]} if code in raw25["wards"] else {}
         ow25 = {k: off25["wards"][k] for k in sorted(w25) if k in off25["wards"]}
 
-        sum20 = [0, 0, 0]
+        sum20 = [0] * len(METRICS)
         for wc, wr in w20.items():
             ns_sum = _sum_atomic_ns(raw20["atomic"].get(wc, []))
-            if ns_sum != (wr["pop_total"], wr["pop_age_unknown"], wr["pop_0_9"]):
+            exp_w = tuple(wr[m] for m in METRICS)
+            if ns_sum != exp_w:
                 a_extra_errors.append(f"{code} 2020 ward {wc}: raw leaf sum != ward total")
-            sum20[0] += wr["pop_total"]
-            sum20[1] += wr["pop_age_unknown"]
-            sum20[2] += wr["pop_0_9"]
+            for i, v in enumerate(exp_w):
+                sum20[i] += v
 
-        sum25 = [0, 0, 0]
+        sum25 = [0] * len(METRICS)
         for wc, wr in w25.items():
             ns_sum = _sum_atomic_ns(raw25["atomic"].get(wc, []))
-            if ns_sum != (wr["pop_total"], wr["pop_age_unknown"], wr["pop_0_9"]):
+            exp_w = tuple(wr[m] for m in METRICS)
+            if ns_sum != exp_w:
                 a_extra_errors.append(f"{code} 2025 ward {wc}: raw leaf sum != ward total")
-            sum25[0] += wr["pop_total"]
-            sum25[1] += wr["pop_age_unknown"]
-            sum25[2] += wr["pop_0_9"]
+            for i, v in enumerate(exp_w):
+                sum25[i] += v
 
         if (sum25[0],) != (t11[code][1],) or (
             mtype == "designated" and (sum25[0], sum25[1]) != t23[code]
@@ -960,9 +1106,47 @@ def run_audit(baseline_path: Path | None = None, *, run_quality: bool = True) ->
             c_errors.append(f"{code}: non-excluded rows contain excluded ward")
         non_comp_df = sub_df.filter(~pl.col("status").is_in(["standalone", "merged"]))
         if non_comp_df.filter(
-            pl.any_horizontal(pl.col(["raw_delta", "tipping_share", "states"]).is_not_null())
+            pl.any_horizontal(pl.col([*ALL_DELTA_COLS, *ALL_TIPPING_COLS, "states"]).is_not_null())
         ).height:
             c_errors.append(f"{code}: non-comparable row has verdict or delta")
+
+        # Independently verify single-year atomic rows against raw CSV for all 6 cohorts
+        raw20_by_key = {
+            r["raw_key"]: r
+            for wc in w20
+            for r in raw20["atomic"].get(wc, [])
+            if r["suppression_flag"] != "秘匿地域"
+        }
+        raw25_by_key = {
+            r["raw_key"]: r
+            for wc in w25
+            for r in raw25["atomic"].get(wc, [])
+            if r["suppression_flag"] != "秘匿地域"
+        }
+        for row in sub_df.iter_rows(named=True):
+            st = row["status"]
+            uid = row["unit_id"]
+            if st == "standalone":
+                r20 = raw20_by_key.get(uid)
+                r25 = raw25_by_key.get(uid)
+                if r20 is None or r25 is None:
+                    a_extra_errors.append(f"{code} {uid}: missing standalone raw key")
+                    continue
+                for m in METRICS:
+                    if row[f"{m}_2020"] != r20[m] or row[f"{m}_2025"] != r25[m]:
+                        a_extra_errors.append(f"{code} {uid}: standalone raw mismatch {m}")
+                        break
+            elif st in ("only_2020", "only_2025"):
+                yr = 2020 if st == "only_2020" else 2025
+                raw_key = uid.split(":", 1)[1]
+                rr = (raw20_by_key if yr == 2020 else raw25_by_key).get(raw_key)
+                if rr is None:
+                    a_extra_errors.append(f"{code} {uid}: missing {st} raw key")
+                    continue
+                for m in METRICS:
+                    if row[f"{m}_{yr}"] != rr[m]:
+                        a_extra_errors.append(f"{code} {uid}: {st} raw mismatch {m}")
+                        break
 
         excl_labels = [
             (map20.get(wc) or map25.get(wc) or wc).removeprefix(name)
@@ -1001,6 +1185,16 @@ def run_audit(baseline_path: Path | None = None, *, run_quality: bool = True) ->
         sec_a["status"] = "FAIL"
         sec_a["mismatches"].extend({"scope": "raw", "issue": e} for e in a_extra_errors)
         sec_a["mismatch_count"] = len(sec_a["mismatches"])
+    extra_cohort_tokens = tuple(
+        t for pop_col, pfx, _ in EXTRA_COHORTS_INDEPENDENT for t in (pop_col, pfx)
+    )
+    added_cohort_mismatches = sum(
+        1
+        for mm in sec_a["mismatches"]
+        if any(tok in str(mm.get("issue", "")) for tok in extra_cohort_tokens)
+        or any(any(tok in k for tok in extra_cohort_tokens) for k in (mm.get("diffs") or {}))
+    )
+    sec_a["added_cohort_mismatches"] = added_cohort_mismatches
 
     for row in city_rows:
         act = sec_a["actual_by_city"].get(row["city_code"])
@@ -1025,13 +1219,14 @@ def run_audit(baseline_path: Path | None = None, *, run_quality: bool = True) ->
     if baseline_target.exists():
         if baseline_target.suffix == ".gz":
             with gzip.open(baseline_target, "rb") as f:
-                base_codes = set(
-                    pl.read_csv(f.read(), schema_overrides=EXPECTED_SCHEMA, infer_schema=False)[
-                        "city_code"
-                    ]
-                    .unique()
-                    .to_list()
-                )
+                raw_csv = f.read()
+            base_codes = set(
+                pl.read_csv(raw_csv, schema_overrides={"city_code": pl.String}, infer_schema=False)[
+                    "city_code"
+                ]
+                .unique()
+                .to_list()
+            )
         else:
             base_codes = set(
                 pl.read_parquet(baseline_target, columns=["city_code"])["city_code"]
@@ -1085,12 +1280,14 @@ def main(argv: list[str] | None = None) -> int:
         "--dist-dir",
         type=Path,
         default=None,
-        help="Optional release directory to audit (defaults to release-v0.3.0-dev if present, else release-v0.2.0).",
+        help="Optional release directory to audit (defaults to release-v0.4.0-dev if present, else release-v0.3.0).",
     )
     args = parser.parse_args(argv)
     global DIST_DIR, PARQUET_NAME, CSV_GZ_NAME, RELEASE_FILES, RELEASE_VERSION
     if args.dist_dir is not None:
         DIST_DIR = args.dist_dir
+    elif (Path("dist") / "release-v0.4.0-dev").exists():
+        DIST_DIR = Path("dist") / "release-v0.4.0-dev"
     elif (Path("dist") / "release-v0.3.0").exists():
         DIST_DIR = Path("dist") / "release-v0.3.0"
     elif (Path("dist") / "release-v0.3.0-dev").exists():

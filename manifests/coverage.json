@@ -1,6 +1,6 @@
 {
-  "schema_version": "0.1.0",
-  "pipeline_version": "0.1.0",
+  "schema_version": "0.2.0",
+  "pipeline_version": "0.2.0",
   "municipality_sources": {
     "core": {
       "title": "総務省「中核市一覧」",

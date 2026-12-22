@@ -112,7 +112,20 @@ def build_inputs(city, files, totals):
         populations.append(dict(subset.select("city_code", "pop_total").iter_rows()))
         wards.append(dict(subset.select("city_code", "municipality").iter_rows()))
         ages.append(areas.filter(pl.col("city_code").is_in(list(wards[-1]))))
-        sums.append(subset.select("pop_total", "pop_age_unknown", "pop_0_9").sum().row(0))
+        sums.append(
+            subset.select(
+                "pop_total",
+                "pop_age_unknown",
+                "pop_0_9",
+                "pop_0_14",
+                "pop_15_64",
+                "pop_30_44",
+                "pop_65_plus",
+                "pop_75_plus",
+            )
+            .sum()
+            .row(0)
+        )
     official_totals = totals[code]
     if sums[1][0] != official_totals[1] or (
         "population" in city
