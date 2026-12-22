@@ -23,7 +23,7 @@ else:
 
 VERSION = "0.2.0"
 PIPELINE = "0.2.0"
-RELEASE_VERSION = "0.4.0-dev"
+RELEASE_VERSION = "0.4.0"
 OUT = Path("dist") / f"release-v{RELEASE_VERSION}"
 STEM = f"machi_small_area_v{RELEASE_VERSION}"
 FILES = (STEM + ".parquet", STEM + ".csv.gz", "SCHEMA.md", "DATA_LICENSE.md")

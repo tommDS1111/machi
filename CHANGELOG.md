@@ -2,6 +2,28 @@
 
 リリースバージョンとデータスキーマ版（`schema_version`）・パイプライン版（`pipeline_version`）を区別して記載する。
 
+## v0.4.0（2026-12-22）
+
+- パッケージ・リリース版: `0.4.0`
+- データスキーマ版 / パイプライン版: `0.2.0`（`0.1.0` から更新）
+
+### 追加・拡大
+- 6年齢階級（0〜9歳・0〜14歳・15〜64歳・30〜44歳・65歳以上・75歳以上）の分析APIを統一（`src/machi/cohorts.py`）。`robustness()`、`sensitivity()`、`sensitivity_curve()` で6指標と別名を指定可能。
+- 全82市（政令市20＋中核市62、70,457行）の配布スキーマを19列から39列へ拡張。末尾に追加5階級×4列（`pop_*_2020`, `pop_*_2025`, `*_delta`, `*_tipping_share`、計20列）を追加。
+- 固定10市デモ（`docs/demo/`）に6年齢階級の切替を追加。追加5階級は `docs/demo/data/cohorts/{cohort}/`（計55ファイル、遅延読込）に分離。
+- 6階級検証スクリプト（`scripts/verify_age_cohorts.py`）、正式版独立監査レポート（`docs/release_audit_v0_4.md`）、リリースノート（`docs/releases/v0.4.0.md`）を追加。
+
+### 変更
+- `pyproject.toml`・`src/machi/__init__.py`・`scripts/build_release.py`・`scripts/audit_release.py`・`scripts/verify_age_cohorts.py`・`tests/test_demo.py` のリリース版を `0.4.0` に確定し、正式版配布物の出力先を `dist/release-v0.4.0/` に設定。
+- `sensitivity()` の既定配分上限を0〜9歳は5%、他5階級は100%に設定。`sensitivity_curve()` の既定点は0〜9歳が0〜20%中心＋100%、他5階級が0・10・25・50・75・100%。デモUIは0〜9歳が0〜20%（0.5pt刻み・初期5%）、他5階級が0〜100%（1pt刻み・初期100%）。
+- 5%超過率の算出・表示は0〜9歳専用に限定。
+- `README.md`・`docs/en/README.md`・`docs/project_status.md` をv0.4.0仕様（39列・6年齢階級・API使用例・重複と独立仮定・既知の制約）に更新。
+
+### 不変事項
+- 収録自治体（全82市、70,457行）、固定デモ10市、既存0〜9歳JSON（`index.json` および10市 `{code}.json`）は未変更。
+- 既存19列の名称・型・順序は維持（`schema_version` 値のみ `0.1.0` → `0.2.0`）。既存0〜9歳の全数値・全判定は公開済み `v0.3.0` Parquetと不一致0件。
+- 過去の配布物（`v0.1.0` / `v0.2.0` / `v0.3.0` / `v0.4.0-dev`）および過去の監査レポート・リリースノートは未変更。
+
 ## v0.3.0（2026-12-22）
 
 - パッケージ・リリース版: `0.3.0`

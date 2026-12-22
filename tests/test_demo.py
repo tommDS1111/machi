@@ -13,7 +13,7 @@ from scripts.select_demo_cities import rank_cities
 from machi.compare.robustness import compute_robustness, compute_sensitivity
 
 DATA = Path("docs/demo/data")
-RELEASE_PARQUET = Path("dist/release-v0.4.0-dev/machi_small_area_v0.4.0-dev.parquet")
+RELEASE_PARQUET = Path("dist/release-v0.4.0/machi_small_area_v0.4.0.parquet")
 
 
 def test_selection_uses_exact_rates_then_code():

@@ -1,11 +1,11 @@
 # machi
 
-machi is an open-source Python prototype for preparing and comparing small-area census data in Japan using reproducible checks for unknown ages, ward reorganizations and boundary changes. Release `v0.3.0` expands the distribution dataset to 82 cities (all 20 designated cities and all 62 core cities; 70,457 rows), while keeping `schema_version` and `pipeline_version` at `0.1.0` and keeping the static GitHub Pages demo fixed to the original 10 mechanically selected designated cities.
+machi is an open-source Python prototype for preparing and comparing small-area census data in Japan using reproducible checks for unknown ages, ward reorganizations and boundary changes. Release `v0.4.0` extends the 82-city dataset (all 20 designated cities and all 62 core cities; 70,457 rows) from 19 to 39 columns covering 6 age cohorts, updates `schema_version` and `pipeline_version` to `0.2.0`, and adds cohort switching to the static GitHub Pages demo while keeping the demo fixed to the original 10 mechanically selected designated cities.
 
 > [GitHub repository](https://github.com/tommDS1111/machi) ·
 > [GitHub Pages demo (fixed 10 cities)](https://tommDS1111.github.io/machi/demo/)
 
-[Japanese guide](../../README.md) · [Selection manifest](../demo/data/selection_manifest.json) · [Independent audit](../release_audit_v0_3.md) · [Changelog](../../CHANGELOG.md)
+[Japanese guide](../../README.md) · [Selection manifest](../demo/data/selection_manifest.json) · [Independent audit](../release_audit_v0_4.md) · [Changelog](../../CHANGELOG.md)
 
 ## Primary sources and verification
 
@@ -49,14 +49,33 @@ Each ID opens the original e-Stat file. Dates are in UTC.
 
 </details>
 
-[Hamamatsu ward changes](https://www.city.hamamatsu.shizuoka.jp/kikaku/kuseido/) · [Audit report](../release_audit_v0_3.md) · [e-Stat](https://www.e-stat.go.jp/terms-of-use) · [公共データ利用規約](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0)
+[Hamamatsu ward changes](https://www.city.hamamatsu.shizuoka.jp/kikaku/kuseido/) · [Audit report](../release_audit_v0_4.md) · [e-Stat](https://www.e-stat.go.jp/terms-of-use) · [公共データ利用規約](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0)
 
 ## Scope and interpretation
 
-- **Release vs. demo** Release `v0.3.0` (`dist/release-v0.3.0/`) covers 82 cities: all 20 designated cities outside Tokyo’s special wards and all 62 core cities listed by the Ministry of Internal Affairs and Communications (as of 2023-04-01), totaling 70,457 rows across 44 prefectures (220 small-area CSVs). The GitHub Pages demo remains fixed to the 10 designated cities at ranks 1, 3, 5, 7, 9, 12, 14, 16, 18 and 20 when ranked by the unrounded 2025 unknown-age share (ties broken by city code). Neither set is a nationally representative sample.
-- **Versions** Package/release version is `0.3.0`, while `schema_version` and `pipeline_version` remain `0.1.0`. All 36,547 rows for the 20 designated cities are unchanged from the published `v0.2.0` Parquet baseline.
+- **Release vs. demo** Release `v0.4.0` (`dist/release-v0.4.0/`) covers 82 cities: all 20 designated cities outside Tokyo’s special wards and all 62 core cities listed by the Ministry of Internal Affairs and Communications (as of 2023-04-01), totaling 70,457 rows and 39 columns across 44 prefectures (220 small-area CSVs). The GitHub Pages demo remains fixed to the 10 designated cities at ranks 1, 3, 5, 7, 9, 12, 14, 16, 18 and 20 when ranked by the unrounded 2025 unknown-age share (ties broken by city code). Neither set is a nationally representative sample.
+- **Versions and schema** Package/release version is `0.4.0`; `schema_version` and `pipeline_version` are `0.2.0`. The original 19 columns keep the same names, types and order (only the `schema_version` value changed from `0.1.0` to `0.2.0`, with zero mismatches in existing 0–9 counts or verdicts vs. `v0.3.0`). Five added cohorts contribute 20 columns (`pop_*_2020`, `pop_*_2025`, `*_delta`, `*_tipping_share`). The 41-character `states` column remains specific to ages 0–9.
+- **Age cohorts and independence** Supported cohorts are 0–9, 0–14, 15–64, 30–44, 65+ and 75+. Because cohorts overlap (0–9 ⊆ 0–14, 30–44 ⊆ 15–64, 75+ ⊆ 65+), they cannot be summed directly. The exclusive partition satisfies `pop_0_14 + pop_15_64 + pop_65_plus == pop_total - pop_age_unknown`. Cohort sensitivity outputs use independent deterministic assumptions per cohort; they are not probabilistic confidence levels or jointly consistent age distributions.
+- **Default share caps and 5% exceedance rate** In `sensitivity()`, the default unknown-share cap is 5% for ages 0–9 and 100% for the other five cohorts. In `sensitivity_curve()`, defaults focus on 0–20% plus 100% for 0–9, and 0/10/25/50/75/100% for the other five cohorts. The static demo keeps existing 0–9 JSON files intact, lazy-loads the five added cohorts from `docs/demo/data/cohorts/{cohort}/`, and uses 0–20% (0.5 pt steps, default 5%) for 0–9 vs. 0–100% (1 pt steps, default 100%) for the other five cohorts. The 2025 official CANCEIS 5% exceedance rate applies only to ages 0–9.
 - **Excluded wards** Hamamatsu compares citywide totals only because of its 2024 ward reorganization (7 wards to 3). Sagamihara excludes Chuo Ward (4-person 2020 adjusted-population difference). Kyoto excludes Minami (+7) and Fushimi (-7) wards (zero net difference, citywide 2020 total matches at 1,463,723). None of the 62 core cities have excluded areas or 2020 adjusted-population mismatches. Excluded wards are stored as single-year rows without change verdicts.
 - **Known limits** Official 2025 boundaries remain unverified, so matching population totals do not establish geographic identity. Official 2025 CANCEIS imputed tables retain residual unknown-age counts in 10 cities (579 people across 71 areas) and show suppression-granularity differences in 6 cities (8 cases) where all-row key sets and population totals match. The 500 m² review threshold is provisional. Passing software tests does not establish statistical validity.
-- **Next scope** Support for other general municipalities and additional age groups is not yet implemented.
+- **Next scope** Support for other general municipalities is not yet implemented.
+
+## API example (6 age cohorts)
+
+```python
+from machi import Machi
+
+db = Machi.load("data/processed/phase0_2020_2025.arrow")
+res = db.compare(2020, 2025)
+
+# Metrics: child_delta / child014_delta / working_delta / adult_delta / elderly_delta / elderly75_delta
+# Aliases such as "0-9", "0-14", "15-64", "30-44", "65+", "75+" are also accepted.
+res.robustness(metric="elderly_delta")
+res.sensitivity(metric="child_delta")  # default unknown_share_max=0.05 (5%)
+res.sensitivity(metric="working_delta")  # default unknown_share_max=1.00 (100%)
+res.sensitivity(metric="working_delta", unknown_share_max=0.25)
+res.sensitivity_curve(metric="65+")  # default shares: 0, 10, 25, 50, 75, 100%
+```
 
 Source: Statistics Bureau of Japan, Population Census, processed from [e-Stat](https://www.e-stat.go.jp/).

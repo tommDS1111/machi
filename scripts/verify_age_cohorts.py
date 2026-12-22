@@ -33,7 +33,7 @@ except ImportError:
 
 DATA_DIR = Path("data/raw/demo")
 V030_PARQUET = Path("dist/release-v0.3.0/machi_small_area_v0.3.0.parquet")
-V040_DIR = Path("dist/release-v0.4.0-dev")
+V040_DIR = Path("dist/release-v0.4.0")
 BAND_JP = tuple(list(AGE_BAND_MAP.keys())[1:22])
 BAND_EN = tuple(list(AGE_BAND_MAP.values())[1:22])
 EN_TO_JP = {en: jp for jp, en in AGE_BAND_MAP.items()}
@@ -310,7 +310,7 @@ def main() -> int:
                 v030_diff_cols.append(col)
     v030_match = key_match and prefix_schema_match and version_ok and not v030_diff_cols
 
-    # Verify built dist/release-v0.4.0-dev/ if present.
+    # Verify built dist/release-v0.4.0/ if present.
     v040_ok = True
     v040_msg = "not built"
     if V040_DIR.exists():
@@ -337,7 +337,7 @@ def main() -> int:
         f"v0.3.0 immutability: {'PASS' if v030_match else 'FAIL'} "
         f"(rows={v030_df.height}, diff_cols={len(v030_diff_cols)}, prefix_ok={prefix_schema_match})"
     )
-    print(f"v0.4.0-dev artifact: {v040_msg}")
+    print(f"v0.4.0 artifact: {v040_msg}")
     ok = (
         identity_mismatches == 0
         and conservation_mismatches == 0

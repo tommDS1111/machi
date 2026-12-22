@@ -30,7 +30,7 @@ import polars as pl
 
 VERSION = "0.2.0"
 PIPELINE_VERSION = "0.2.0"
-RELEASE_VERSION = "0.4.0-dev"
+RELEASE_VERSION = "0.4.0"
 DIST_DIR = Path("dist") / f"release-v{RELEASE_VERSION}"
 PARQUET_NAME = f"machi_small_area_v{RELEASE_VERSION}.parquet"
 CSV_GZ_NAME = f"machi_small_area_v{RELEASE_VERSION}.csv.gz"
@@ -46,7 +46,7 @@ DEMO_DIR = Path("docs/demo/data")
 BASELINE_DEFAULT = Path("dist/release-v0.3.0/machi_small_area_v0.3.0.parquet")
 CACHE_SHA_PATH = Path("dist/release-v0.3.0/SHA256SUMS.txt")
 AUDIT_JSON_PATH = Path("data/processed/audit_release.json")
-AUDIT_MD_PATH = Path("docs/release_audit_v0_4_0_dev.md")
+AUDIT_MD_PATH = Path("docs/release_audit_v0_4.md")
 
 
 def audit_md_path(release_version: str) -> Path:
@@ -1280,12 +1280,14 @@ def main(argv: list[str] | None = None) -> int:
         "--dist-dir",
         type=Path,
         default=None,
-        help="Optional release directory to audit (defaults to release-v0.4.0-dev if present, else release-v0.3.0).",
+        help="Optional release directory to audit (defaults to release-v0.4.0 if present, else release-v0.4.0-dev / release-v0.3.0).",
     )
     args = parser.parse_args(argv)
     global DIST_DIR, PARQUET_NAME, CSV_GZ_NAME, RELEASE_FILES, RELEASE_VERSION
     if args.dist_dir is not None:
         DIST_DIR = args.dist_dir
+    elif (Path("dist") / "release-v0.4.0").exists():
+        DIST_DIR = Path("dist") / "release-v0.4.0"
     elif (Path("dist") / "release-v0.4.0-dev").exists():
         DIST_DIR = Path("dist") / "release-v0.4.0-dev"
     elif (Path("dist") / "release-v0.3.0").exists():
