@@ -29,7 +29,7 @@ import openpyxl
 import polars as pl
 
 VERSION = "0.1.0"
-RELEASE_VERSION = "0.2.0"
+RELEASE_VERSION = "0.3.0"
 DIST_DIR = Path("dist") / f"release-v{RELEASE_VERSION}"
 PARQUET_NAME = f"machi_small_area_v{RELEASE_VERSION}.parquet"
 CSV_GZ_NAME = f"machi_small_area_v{RELEASE_VERSION}.csv.gz"
@@ -1091,8 +1091,12 @@ def main(argv: list[str] | None = None) -> int:
     global DIST_DIR, PARQUET_NAME, CSV_GZ_NAME, RELEASE_FILES, RELEASE_VERSION
     if args.dist_dir is not None:
         DIST_DIR = args.dist_dir
+    elif (Path("dist") / "release-v0.3.0").exists():
+        DIST_DIR = Path("dist") / "release-v0.3.0"
     elif (Path("dist") / "release-v0.3.0-dev").exists():
         DIST_DIR = Path("dist") / "release-v0.3.0-dev"
+    else:
+        DIST_DIR = Path("dist") / "release-v0.2.0"
     m = re.search(r"release-v(.+)$", DIST_DIR.name)
     if m:
         RELEASE_VERSION = m.group(1)

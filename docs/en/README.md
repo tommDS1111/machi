@@ -1,11 +1,11 @@
 # machi
 
-machi is an open-source Python prototype for preparing and comparing small-area census data in Japan using reproducible checks for unknown ages, ward reorganizations and boundary changes. Release `v0.2.0` expands the distribution dataset to all 20 designated cities (36,547 rows), while keeping `schema_version` and `pipeline_version` at `0.1.0` and keeping the static GitHub Pages demo fixed to the original 10 mechanically selected cities.
+machi is an open-source Python prototype for preparing and comparing small-area census data in Japan using reproducible checks for unknown ages, ward reorganizations and boundary changes. Release `v0.3.0` expands the distribution dataset to 82 cities (all 20 designated cities and all 62 core cities; 70,457 rows), while keeping `schema_version` and `pipeline_version` at `0.1.0` and keeping the static GitHub Pages demo fixed to the original 10 mechanically selected designated cities.
 
 > [GitHub repository](https://github.com/tommDS1111/machi) ·
 > [GitHub Pages demo (fixed 10 cities)](https://tommDS1111.github.io/machi/demo/)
 
-[Japanese guide](../../README.md) · [Selection manifest](../demo/data/selection_manifest.json) · [Independent audit](../release_audit_v0_2.md) · [Changelog](../../CHANGELOG.md)
+[Japanese guide](../../README.md) · [Selection manifest](../demo/data/selection_manifest.json) · [Independent audit](../release_audit_v0_3.md) · [Changelog](../../CHANGELOG.md)
 
 ## Primary sources and verification
 
@@ -17,11 +17,12 @@ Each ID opens the original e-Stat file. Dates are in UTC.
 |2025 National|第1-1表 男女別人口、世帯の種類別世帯数及び世帯人員並びに2020年（令和2年）の人口（組替）、2020年（令和2年）の世帯数（組替）、5年間の人口増減数、5年間の人口増減率、5年間の世帯増減数、5年間の世帯増減率、人口性比、面積（参考）及び人口密度－全国、都道府県、市区町村（2000年（平成12年）市区町村含む）|[000040506423](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040506423&fileKind=0) (Excel)|2026-12-19|
 |machi|City selection|[docs/demo/data/selection_manifest.json](../../docs/demo/data/selection_manifest.json)|—|
 |machi|Coverage and exclusions|[manifests/coverage.json](../../manifests/coverage.json)|—|
+|MIC (Japan)|Core Cities list (62 cities, as of 2023-04-01)|[000885088.pdf](https://www.soumu.go.jp/main_content/000885088.pdf)|2026-12-21|
 |machi|Release tests|[tests/test_release_gate.py](../../tests/test_release_gate.py)|—|
 |machi|Independent audit|[scripts/audit_release.py](../../scripts/audit_release.py)|—|
 
 <details>
-<summary>Primary sources for small-area tables (CSV, all 20 designated cities)</summary>
+<summary>Primary sources for small-area tables (CSV, 20 designated cities; see manifests/demo_sources.json and DATA_LICENSE.md for all 82 cities / 220 files)</summary>
 
 |City|2020 Age 3|2020 Housing 8-1|2025 Age 3|2025 Housing 8-1|2025 Imputed 3|Retrieved|
 |---|---|---|---|---|---|---|
@@ -48,14 +49,14 @@ Each ID opens the original e-Stat file. Dates are in UTC.
 
 </details>
 
-[Hamamatsu ward changes](https://www.city.hamamatsu.shizuoka.jp/kikaku/kuseido/) · [Audit report](../release_audit_v0_2.md) · [e-Stat](https://www.e-stat.go.jp/terms-of-use) · [公共データ利用規約](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0)
+[Hamamatsu ward changes](https://www.city.hamamatsu.shizuoka.jp/kikaku/kuseido/) · [Audit report](../release_audit_v0_3.md) · [e-Stat](https://www.e-stat.go.jp/terms-of-use) · [公共データ利用規約](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0)
 
 ## Scope and interpretation
 
-- **Release vs. demo** Release `v0.2.0` (`dist/release-v0.2.0/`) covers all 20 designated cities outside Tokyo’s special wards (36,547 rows). The GitHub Pages demo remains fixed to the 10 cities at ranks 1, 3, 5, 7, 9, 12, 14, 16, 18 and 20 when ranked by the unrounded 2025 unknown-age share (ties broken by city code). Neither set is a nationally representative sample.
-- **Versions** Package/release version is `0.2.0`, while `schema_version` and `pipeline_version` remain `0.1.0`. Rows for the initial 10 cities are unchanged from the published `v0.1.0` Parquet baseline.
-- **Excluded wards** Hamamatsu compares citywide totals only because of its 2024 ward reorganization (7 wards to 3). Sagamihara excludes Chuo Ward (4-person 2020 adjusted-population difference). Kyoto excludes Minami (+7) and Fushimi (-7) wards (zero net difference, citywide 2020 total matches at 1,463,723). Excluded wards are stored as single-year rows without change verdicts.
-- **Known limits** Official 2025 boundaries remain unverified, so matching population totals do not establish geographic identity. Official 2025 CANCEIS imputed tables can retain small residual unknown-age counts (58 people across 4 areas in this release). The 500 m² review threshold is provisional. Passing software tests does not establish statistical validity.
-- **Next scope** Support for core cities, other municipalities and additional age groups is not yet implemented.
+- **Release vs. demo** Release `v0.3.0` (`dist/release-v0.3.0/`) covers 82 cities: all 20 designated cities outside Tokyo’s special wards and all 62 core cities listed by the Ministry of Internal Affairs and Communications (as of 2023-04-01), totaling 70,457 rows across 44 prefectures (220 small-area CSVs). The GitHub Pages demo remains fixed to the 10 designated cities at ranks 1, 3, 5, 7, 9, 12, 14, 16, 18 and 20 when ranked by the unrounded 2025 unknown-age share (ties broken by city code). Neither set is a nationally representative sample.
+- **Versions** Package/release version is `0.3.0`, while `schema_version` and `pipeline_version` remain `0.1.0`. All 36,547 rows for the 20 designated cities are unchanged from the published `v0.2.0` Parquet baseline.
+- **Excluded wards** Hamamatsu compares citywide totals only because of its 2024 ward reorganization (7 wards to 3). Sagamihara excludes Chuo Ward (4-person 2020 adjusted-population difference). Kyoto excludes Minami (+7) and Fushimi (-7) wards (zero net difference, citywide 2020 total matches at 1,463,723). None of the 62 core cities have excluded areas or 2020 adjusted-population mismatches. Excluded wards are stored as single-year rows without change verdicts.
+- **Known limits** Official 2025 boundaries remain unverified, so matching population totals do not establish geographic identity. Official 2025 CANCEIS imputed tables retain residual unknown-age counts in 10 cities (579 people across 71 areas) and show suppression-granularity differences in 6 cities (8 cases) where all-row key sets and population totals match. The 500 m² review threshold is provisional. Passing software tests does not establish statistical validity.
+- **Next scope** Support for other general municipalities and additional age groups is not yet implemented.
 
 Source: Statistics Bureau of Japan, Population Census, processed from [e-Stat](https://www.e-stat.go.jp/).

@@ -2,6 +2,27 @@
 
 リリースバージョンとデータスキーマ版（`schema_version`）・パイプライン版（`pipeline_version`）を区別して記載する。
 
+## v0.3.0（2026-12-22）
+
+- パッケージ・リリース版: `0.3.0`
+- データスキーマ版 / パイプライン版: `0.1.0`（変更なし）
+
+### 追加・拡大
+- 配布対象を全20政令市（36,547行）から全82市（政令市20＋中核市62、70,457行、44都道府県・原表220件）へ拡大。
+- 総務省「中核市一覧」（2023-04-01現在、`000885088.pdf`）を一次出典として `manifests/coverage.json` に記録。
+- 中核市対応基盤（`scripts/add_municipalities.py` / `scripts/build_demo_data.py` / `scripts/build_release.py` / `scripts/audit_release.py`）と独立監査レポート（`docs/release_audit_v0_3.md`）を追加。
+
+### 変更
+- `scripts/add_municipalities.py`: 2025年公式補完値（CANCEIS）の検証を非lvl1の全行 `raw_key` 集合一致へ変更し、秘匿合算粒度差（6市・8か所、全行キー・人口は保存）を `leaf_diffs` としてログ記録。
+- `scripts/audit_release.py`: 配布バージョン別の監査Markdown出力分離に対応し、公開済み `docs/release_audit_v0_2.md` を保持。
+- `tests/test_audit_release.py`: 凍結版監査レポートの行数照合をレポート自身の `収録市数` ヘッダー基準に変更。
+- `README.md`・`docs/en/README.md`・`docs/project_status.md` を82市収録と固定10市デモの区別に更新。
+
+### 不変事項
+- コア統計ロジック・厳密整数演算・`schema_version`（`0.1.0`）・`pipeline_version`（`0.1.0`）は未変更。
+- 固定デモ10市（`docs/demo/data/`）は未変更。
+- 既存20政令市の全36,547行・全数値・全判定は公開済み `v0.2.0` Parquetと完全一致。
+
 ## v0.2.0（2026-12-21）
 
 - パッケージ・リリース版: `0.2.0`
